@@ -28,3 +28,8 @@ This document is updated as of 15/12/2026. It covers the boundary around the pro
 - Unbuilt BKT extensions
 - Production cloud scaling - will be local
 - Polished visual design and mobile/responsiveness. POC will use a minimal functional interface to focus on the engine
+
+## Changelog
+
+14/12/2026 - First draft of functional requirements
+15/12/2026 - Non functional requirements + out of scope done
