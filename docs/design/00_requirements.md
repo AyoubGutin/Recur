@@ -1,16 +1,18 @@
 # 00 - Requirements for Recur V1 POC
 
-This document is updated as of 15/12/2026. It covers the boundary around the proof of concept.
+This document is updated as of 16/12/2026. It covers the boundary around the proof of concept.
 
 ## Functional Requirements
 
-1. Allow a user to choose a course, which is aggregated on multiple concepts.
+1. Allow a user to choose courses - aggregated on multiple concepts.
 2. Allow a user to complete a diagnostic for said course
-3. Provide marking throughout the diagnostic and all questions.For example, right/wrong indicator, along with an explanation.
+3. Provide marking throughout the diagnostic and all questions. For example, right/wrong indicator, along with an explanation.
 4. A belief about the users mastery on the concepts in the course is updated after the diagnostic.
 5. After the diagnostic and mastery update, the system must classify each skill in a knowledge graph (DAG) as mastered, unlocked, locked.
 6. Questions are given to the user based on what they need to do next to advance the DAG. These are served from the unlocked skills. Questions are encapsulated in a lesson or a review lesson
 7. These questions update the per-skill BKT mastery, and propagates credit to prequisites of the knowledge graph. The DAG is then re-classified.
+8. Allow a user to see their mastery over time, showing the progression / trend.
+9. Question attempts and task attempts must be logged. Tasks are an abstraction over lessons, reviews, quizzes, and diagnostics, which are aggregations of indivudal questions and/or sub-lessons.
 
 ## Non-Functional Requirements
 
@@ -25,13 +27,15 @@ This document is updated as of 15/12/2026. It covers the boundary around the pro
 - Full CS curriculum
 - Code execution sandbox
 - LLM interactions
-- Unbuilt BKT extensions
+- Unbuilt BKT extensions (contexualised BKT, ...)
 - Production cloud scaling - will be local
 - Polished visual design and mobile/responsiveness. POC will use a minimal functional interface to focus on the engine
 - Multi-step contextualised questions
+- Child courses
 
-## Changelog
+## Changelog for requirements
 
 14/12/2026 - First draft of functional requirements
 15/12/2026 - Non functional requirements + out of scope done
 15/12/2026 - Added in clarification on lesson -> questions, review -> questions, which can be seen in the relevant user flow
+16/12/2026 - A user can enroll in multiple courses. Added mastery trend to FR. Added preqreuisite / child courses to out of scope POC. Added clarification on logging with tasks and questions. These decisions surfaced while designing ERD.
