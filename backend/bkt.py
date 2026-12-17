@@ -15,37 +15,44 @@ Structure of file
 
 - predict: predictors for a student getting an answer correct or incorrect.
 - bkt_update: updates a belief about the users mastery
-
-to-do:
-
-- figure out best way of encapsulating invariants instead of repeating -- fine for now.
-
 """
 
+from dataclasses import dataclass
 
-def predict(p_initial: float, p_slip: float, p_guess: float, m: str) -> float:
-    if not (0.0 < p_slip < 1.0 and 0.0 < p_guess < 1.0):
-        raise ValueError('p_slip and p_guess must be in (0, 1)')
-    if not (0.0 <= p_initial <= 1.0):
-        raise ValueError('p_initial and p_transit must be in [0, 1]')
+
+@dataclass(frozen=True)
+class BKTParams:
+    p_initial: float
+    p_transit: float
+    p_slip: float
+    p_guess: float
+
+    def __post_init__(self) -> None:
+        if not (0.0 <= self.p_initial <= 1.0 and 0.0 <= self.p_transit <= 1.0):
+            raise ValueError('p_initial and p_transit must be in [0, 1]')
+        if not (0.0 < self.p_slip < 1.0 and 0.0 < self.p_guess < 1.0):
+            raise ValueError('p_slip and p_guess must be in (0, 1)')
+        if self.p_slip + self.p_guess >= 1.0:
+            raise ValueError(
+                'p_slip and p_guess result in degenerate params: p_slip + p_guess must be < 1'
+            )
+
+
+def predict(p_prior: float, BKTPARAMS, is_correct: bool) -> float:
 
     def predict_correct() -> float:
-        return (p_guess * (1 - p_initial)) + ((1 - p_slip) * p_initial)
+        return (BKTPARAMS.p_guess * (1 - p_prior)) + ((1 - BKTPARAMS.p_slip) * p_prior)
 
     def predict_incorrect() -> float:
-        return ((1 - p_guess) * (1 - p_initial)) + (p_slip * p_initial)
+        return ((1 - BKTPARAMS.p_guess) * (1 - p_prior)) + (BKTPARAMS.p_slip * p_prior)
 
-    if m == 'correct':
+    if is_correct:
         return predict_correct()
-    elif m == 'incorrect':
-        return predict_incorrect()
     else:
-        raise ValueError(f'Message not supported: {m}')
+        return predict_incorrect()
 
 
-def bkt_update(
-    p_initial: float, p_transit: float, p_slip: float, p_guess: float, is_correct: bool
-) -> float:
+def bkt_update(p_prior: float, BKTPARAMS, is_correct: bool) -> float:
     """Takes in 4 parameters for the knowledge tracing - equation 1
 
     Parameters
@@ -75,24 +82,17 @@ def bkt_update(
     """
 
     # Checking invariant
-    if not (0.0 <= p_initial <= 1.0 and 0.0 <= p_transit <= 1.0):
-        raise ValueError('p_initial and p_transit must be in [0, 1]')
-    if not (0.0 < p_slip < 1.0 and 0.0 < p_guess < 1.0):
-        raise ValueError('p_slip and p_guess must be in (0, 1)')
-    if p_slip + p_guess >= 1.0:
-        raise ValueError(
-            'p_slip and p_guess result in degenerate params: p_slip + p_guess must be < 1'
-        )
-
-    # If a user got the answer wrong, they either know it and slipped, or do not know it and answered wrong
-    p_wrong = predict(p_initial, p_slip, p_guess, 'incorrect')
-    # If a user got the answer right, they either don't know it and guessed, or know it and answered right
-    p_right = predict(p_initial, p_slip, p_guess, 'correct')
+    if not (0.0 <= p_prior <= 1.0):
+        raise ValueError('p_prior must be [0, 1]')
 
     if is_correct:
-        p_posterior = ((1 - p_slip) * p_initial) / p_right
+        # If a user got the answer right, they either don't know it and guessed, or know it and answered right
+        p_right = predict(p_prior, BKTPARAMS, is_correct)
+        p_posterior = ((1 - BKTPARAMS.p_slip) * p_prior) / p_right
     else:
-        p_posterior = (p_slip * p_initial) / p_wrong
+        # If a user got the answer wrong, they either know it and slipped, or do not know it and answered wrong
+        p_wrong = predict(p_prior, BKTPARAMS, is_correct)
+        p_posterior = (BKTPARAMS.p_slip * p_prior) / p_wrong
 
     # New mastery is probability they mastered it + probability they haven't and learned it due to attempting the question
-    return p_posterior + (1 - p_posterior) * p_transit
+    return p_posterior + (1 - p_posterior) * BKTPARAMS.p_transit
