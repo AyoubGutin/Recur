@@ -20,6 +20,7 @@ Structure of file
 
 import math
 from dataclasses import dataclass
+from itertools import product
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,37 @@ def predict(p_prior: float, params: BKTParams, is_correct: bool) -> float:
         return predict_correct()
     else:
         return predict_incorrect()
+
+
+def fit_params(sequences: list[list[bool]]) -> BKTParams:
+    """
+    finds the parameters that most likely represent pooled learners sequences for a concept, using grid search
+    """
+    if not sequences or all(not s for s in sequences):
+        raise ValueError('Sequence is empty.')
+
+    best_ll = -math.inf
+    best_params = BKTParams(0, 0, 0, 0)
+
+    if not sequences or all(not s for s in sequences):
+        raise ValueError('Sequence is empty.')
+
+    p_initials = [i / 10 for i in range(1, 10)]
+    p_transits = [i / 100 for i in range(5, 100, 5)]
+    p_slips = [i / 100 for i in range(5, 50, 5)]
+    p_guesses = [i / 100 for i in range(5, 50, 5)]
+
+    for p_initial, p_transit, p_slip, p_guess in product(
+        p_initials, p_transits, p_slips, p_guesses
+    ):
+        params = BKTParams(p_initial, p_transit, p_slip, p_guess)
+        ll = log_likelihood(sequences, params)
+        if ll > best_ll:
+            best_ll = ll
+            best_params = params
+
+    print(best_ll)
+    return best_params
 
 
 def bkt_update(p_prior: float, params: BKTParams, is_correct: bool) -> float:
