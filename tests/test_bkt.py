@@ -2,7 +2,7 @@ from random import Random
 
 import pytest
 
-from backend.bkt import BKTParams, bkt_update, log_likelihood
+from backend.bkt import BKTParams, bkt_update, log_likelihood, fit_params
 
 
 def _simulate_sequences(
@@ -48,6 +48,22 @@ def _simulate_sequences(
 
         sequences.append(student_sequence)
     return sequences
+
+
+def test_fit_params_recovers_synthetic_params():
+    """A simulation of 500 students, with 10 questions each.
+
+    Testing whether the parameter fitting is close to the true parameters
+    """
+    params = BKTParams(0.2, 0.25, 0.1, 0.2)
+    sequences = _simulate_sequences(params, 500, 10, 42)
+    fitted = fit_params(sequences)
+    print(fitted)
+
+    assert fitted.p_initial == pytest.approx(params.p_initial)
+    assert fitted.p_transit == pytest.approx(params.p_transit)
+    assert fitted.p_guess == pytest.approx(params.p_guess)
+    assert fitted.p_slip == pytest.approx(params.p_slip)
 
 
 # Log Likelihood

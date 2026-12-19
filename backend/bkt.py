@@ -89,10 +89,7 @@ def fit_params(sequences: list[list[bool]]) -> BKTParams:
         raise ValueError('Sequence is empty.')
 
     best_ll = -math.inf
-    best_params = BKTParams(0, 0, 0, 0)
-
-    if not sequences or all(not s for s in sequences):
-        raise ValueError('Sequence is empty.')
+    best_params = BKTParams(0.001, 0.001, 0.001, 0.001)
 
     p_initials = [i / 10 for i in range(1, 10)]
     p_transits = [i / 100 for i in range(5, 100, 5)]
@@ -115,7 +112,7 @@ def fit_params(sequences: list[list[bool]]) -> BKTParams:
 def bkt_update(p_prior: float, params: BKTParams, is_correct: bool) -> float:
     """Takes in 4 parameters for the knowledge tracing - equation 1
 
-    Parameters (update to do)
+    Parameters (update to do as params changed)
     ----------
     p_initial : float
         The probability a concept is in the mastered state prior to new evidence
