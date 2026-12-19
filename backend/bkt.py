@@ -19,26 +19,9 @@ Structure of file
 """
 
 import math
-from dataclasses import dataclass
 from itertools import product
 
-
-@dataclass(frozen=True)
-class BKTParams:
-    p_initial: float
-    p_transit: float
-    p_slip: float
-    p_guess: float
-
-    def __post_init__(self) -> None:
-        if not (0.0 <= self.p_initial <= 1.0 and 0.0 <= self.p_transit <= 1.0):
-            raise ValueError('p_initial and p_transit must be in [0, 1]')
-        if not (0.0 < self.p_slip < 1.0 and 0.0 < self.p_guess < 1.0):
-            raise ValueError('p_slip and p_guess must be in (0, 1)')
-        if self.p_slip + self.p_guess >= 1.0:
-            raise ValueError(
-                'p_slip and p_guess result in degenerate params: p_slip + p_guess must be < 1'
-            )
+from backend.models.domain import BKTParams
 
 
 def log_likelihood(sequences: list[list[bool]], params: BKTParams) -> float:
