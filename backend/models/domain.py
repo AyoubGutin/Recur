@@ -14,10 +14,17 @@ class Question:
     question_id: UUID
     concept_id: UUID
     question: str
-    answer: str | int | float
+    answer: tuple[str, ...]
     explanation: str
     type: QuestionType
     options: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class Concept:
+    course_id: UUID
+    name: str
+    description: str
 
 
 @dataclass(frozen=True)

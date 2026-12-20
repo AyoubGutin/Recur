@@ -2,7 +2,6 @@
 Pydantic API request/response schemas
 """
 
-from typing import Literal
 from uuid import UUID
 
 from domain import QuestionType
