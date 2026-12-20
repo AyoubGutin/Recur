@@ -21,6 +21,14 @@ class Question:
 
 
 @dataclass(frozen=True)
+class MarkResult:
+    question_id: UUID
+    question: str
+    is_correct: bool
+    explanation: str | None
+
+
+@dataclass(frozen=True)
 class Concept:
     course_id: UUID
     name: str

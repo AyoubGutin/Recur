@@ -26,7 +26,6 @@ class MarkResultOut(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     question_id: UUID
-    concept_name: str
     question: str
     is_correct: bool
     explanation: str | None
