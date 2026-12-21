@@ -1,0 +1,73 @@
+from backend.models.domain import Question, MarkResult
+from uuid import uuid4
+from backend.marking import mark_answer
+from backend.exceptions import EntityNotFoundError
+import pytest
+
+
+MOCK_QUESTION = Question(
+    question_id=uuid4(),
+    concept_id=uuid4(),
+    question='What is the simplest entity a language is concerned with?',
+    answer=(
+        'Primitive',
+        'Primitive.',
+    ),
+    explanation='Primitive elements are the simplest entities a language is concerned with, providing the means of combination by which compound elements are built from simpler ones.',
+    type='predict',
+    options=('Primitive', 'Compound', 'Functions', 'Symbols'),
+)
+
+
+def test_marking_correct():
+    user_answer_correct_1 = 'Primitive'
+    user_answer_correct_2 = '      primitive '  # this shouldn't happen since user selects from options, but checking normalisation
+    user_answer_correct_3 = 'primitive.'
+
+    assert mark_answer(
+        MOCK_QUESTION.question_id, user_answer_correct_1, lambda _: MOCK_QUESTION
+    ) == MarkResult(
+        question_id=MOCK_QUESTION.question_id,
+        question=MOCK_QUESTION.question,
+        is_correct=True,
+        explanation=None,
+    )
+
+    assert mark_answer(
+        MOCK_QUESTION.question_id, user_answer_correct_2, lambda _: MOCK_QUESTION
+    ) == MarkResult(
+        question_id=MOCK_QUESTION.question_id,
+        question=MOCK_QUESTION.question,
+        is_correct=True,
+        explanation=None,
+    )
+
+    assert mark_answer(
+        MOCK_QUESTION.question_id, user_answer_correct_3, lambda _: MOCK_QUESTION
+    ) == MarkResult(
+        question_id=MOCK_QUESTION.question_id,
+        question=MOCK_QUESTION.question,
+        is_correct=True,
+        explanation=None,
+    )
+
+
+def test_marking_incorrect():
+    user_answer_incorrect = 'Compound'
+
+    assert mark_answer(
+        MOCK_QUESTION.question_id, user_answer_incorrect, lambda _: MOCK_QUESTION
+    ) == MarkResult(
+        question_id=MOCK_QUESTION.question_id,
+        question=MOCK_QUESTION.question,
+        is_correct=False,
+        explanation=MOCK_QUESTION.explanation,
+    )
+
+
+def test_marking_not_found():
+    user_answer_incorrect = 'Compound'
+    wrong_id = uuid4()
+
+    with pytest.raises(EntityNotFoundError):
+        mark_answer(wrong_id, user_answer_incorrect, lambda _: None)

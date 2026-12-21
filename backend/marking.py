@@ -15,9 +15,9 @@ Decouples the marking from the databbase and endpoints.
 from collections.abc import Callable
 from uuid import UUID
 
-from exceptions import EntityNotFoundError
-from models.domain import MarkResult, Question
-from utils import parse_as_lower, parse_whitespace
+from backend.exceptions import EntityNotFoundError
+from backend.models.domain import MarkResult, Question
+from backend.utils import parse_as_lower, parse_whitespace
 
 
 def _compare_answers(q_answer: tuple[str, ...], l_answer: str) -> bool:
@@ -52,7 +52,7 @@ def _compare_answers(q_answer: tuple[str, ...], l_answer: str) -> bool:
 
 
 def mark_answer(
-    question_id: UUID, answer: str, fetch_question: Callable[[UUID], Question]
+    question_id: UUID, answer: str, fetch_question: Callable[[UUID], Question | None]
 ) -> MarkResult:
     """Marks a given answer: sends a payload of the marking
 
