@@ -22,6 +22,7 @@ This document is updated as of 19/12/2026. It covers the boundary around the pro
 13. System must allow users to flag a question if they believe the answer has been incorrectly marked, but the result is still valid for the time being.
 14. Syste must allow muiltiple valid answers to be associated with a question
 15. System must record flagged questions against the corresponding question attempts
+16. System must support predefined answer options for applicable prediction and diagnosis questions, allowing learners to select from a set
 
 ## Non-Functional Requirements
 
@@ -31,7 +32,7 @@ This document is updated as of 19/12/2026. It covers the boundary around the pro
 4. Marking must be deterministic, and independent of external AI services, with no submitted question requiring manual review before learner can progress
 5. Notation used throughout must be consistent and minimise language-specific synctactic requirements, reducing prerequisite knowledge needed to interact with questions.
 6. Autocomplete must provide synctactic assistance without revealing accepting answers.
-   7.Flagging a question must not alter the recorded correctness of an attempt or learner's mastery.
+7. Flagging a question must not alter the recorded correctness of an attempt or learner's mastery.
 
 ## Out of Scope (POC)
 

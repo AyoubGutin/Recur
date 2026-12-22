@@ -7,7 +7,7 @@ Iteration 1 - backed by in-memory dicts. Wanted to build the services reliant on
 
 from uuid import UUID
 
-from backend.MOCK_DATA import CONCEPT_HIERARCHY, CONCEPTS, COURSES, QUESTIONS
+from backend.MOCK_DATA import CONCEPT_HIERARCHY, QUESTIONS
 from backend.models.domain import ConceptHierarchy, Question
 
 

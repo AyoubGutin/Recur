@@ -9,7 +9,8 @@ from backend.models.domain import MarkResult, Question
 MOCK_QUESTION = Question(
     question_id=uuid4(),
     concept_id=uuid4(),
-    question='What is the simplest entity a language is concerned with?',
+    prompt='What is the simplest entity a language is concerned with?',
+    code=(),
     answer=(
         'Primitive',
         'Primitive.',
@@ -29,7 +30,7 @@ def test_marking_correct():
         MOCK_QUESTION.question_id, user_answer_correct_1, lambda _: MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
-        question=MOCK_QUESTION.question,
+        question=MOCK_QUESTION.prompt,
         is_correct=True,
         explanation=None,
     )
@@ -38,7 +39,7 @@ def test_marking_correct():
         MOCK_QUESTION.question_id, user_answer_correct_2, lambda _: MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
-        question=MOCK_QUESTION.question,
+        question=MOCK_QUESTION.prompt,
         is_correct=True,
         explanation=None,
     )
@@ -47,7 +48,7 @@ def test_marking_correct():
         MOCK_QUESTION.question_id, user_answer_correct_3, lambda _: MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
-        question=MOCK_QUESTION.question,
+        question=MOCK_QUESTION.prompt,
         is_correct=True,
         explanation=None,
     )
@@ -60,7 +61,7 @@ def test_marking_incorrect():
         MOCK_QUESTION.question_id, user_answer_incorrect, lambda _: MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
-        question=MOCK_QUESTION.question,
+        question=MOCK_QUESTION.prompt,
         is_correct=False,
         explanation=MOCK_QUESTION.explanation,
     )

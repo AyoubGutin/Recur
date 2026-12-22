@@ -132,245 +132,57 @@ CONCEPT_HIERARCHY = _build_hierarchy(
 )
 
 
-# Questions - placeholders
-def predict(i, concept, question, answer, explanation):
-    return Question(UUID(int=i), concept, question, answer, explanation, 'predict')
+# Questions — one example of each interaction type.
 
-
-def diagnose(i, concept, question, line, reasons, explanation):
-    return Question(
-        UUID(int=i),
-        concept,
-        f'Select the first incorrect line or explain the mistake\n\n{question}',
-        (str(line), f'line {line}', *reasons),
-        explanation,
-        'diagnose',
-    )
-
-
-def gap(i, concept, question, answers, explanation):
-    return Question(
-        UUID(int=i), concept, question, answers, explanation, 'fill-in-gaps'
-    )
-
-
-# For diagnosis the lines show a proposed solution or evaluation trace.
-# The UI submits the line number as a string. Text matching is limited to
-# the short reasons listed below. Unmatched prose needs review.
 SEEDS = (
-    predict(
-        2001,
-        SINGLE_ARGUMENT_BINDING,
-        'A chat app opens a conversation. What value does room receive?\n'
-        '\n'
-        'openChat(room) = loadMessages(room)\n'
-        'openChat(42)',
-        ('42',),
-        'The call supplies 42, so the app loads messages for room 42.',
-    ),
-    diagnose(
-        2002,
-        SINGLE_ARGUMENT_BINDING,
-        'A thumbnail request is traced below.\n'
-        '\n'
-        '1  thumbnail(photo) = resize(photo, 80)\n'
-        '2  thumbnail(17)\n'
-        '3  → resize(80, 80)',
-        3,
-        ('photo should be 17', 'used the width as the photo id', 'wrong photo id'),
-        'Line 3 replaces photo with the width. The call should be resize(17, 80).',
-    ),
-    gap(
-        2003,
-        SINGLE_ARGUMENT_BINDING,
-        'Type the missing folder ID.\n'
-        '\n'
-        'sync(folder) = upload(folder)\n'
-        'sync(31) → upload(____)',
-        ('31',),
-        'The folder supplied to sync is forwarded to upload unchanged.',
-    ),
-    predict(
-        2004,
-        POSITIONAL_ARGUMENT_BINDING,
-        'A video player receives this call. At what second does playback start?\n'
-        '\n'
-        'play(video, start) = stream(video, start)\n'
-        'play(83, 12)',
-        ('12',),
-        'The first argument identifies the video. The second sets the start time.',
-    ),
-    diagnose(
-        2005,
-        POSITIONAL_ARGUMENT_BINDING,
-        'The app should send a message to Kai.\n'
-        '\n'
-        '1  send(to, text) = deliver(to, text)\n'
-        '2  send("Kai", "Hello")\n'
-        '3  → deliver("Hello", "Kai")',
-        3,
-        (
-            'arguments are reversed',
-            'the recipient and message are swapped',
-            'swapped arguments',
+    # Predict - typed answer
+    Question(
+        question_id=UUID(int=2001),
+        concept_id=SINGLE_ARGUMENT_BINDING,
+        type='predict',
+        prompt='Which room ID is passed to loadMessages?',
+        code=(
+            'openChat(room) = loadMessages(room)',
+            'openChat(42)',
         ),
-        'Line 3 swaps the values. Kai is the recipient and Hello is the message.',
+        answer=('42', 'forty-two', 'forty two'),
+        explanation=('The argument 42 replaces room in loadMessages(room).'),
     ),
-    gap(
-        2006,
-        POSITIONAL_ARGUMENT_BINDING,
-        'Type the parameter name that sets the maximum number of results.\n'
-        '\n'
-        'search(query, limit) = take(matches(query), ____)\n'
-        'search("trees", 5)',
-        ('limit',),
-        'The second argument binds 5 to limit. Using limit also works for other calls.',
-    ),
-    predict(
-        2007,
-        NESTED_FUNCTION_CALLS,
-        'A feed shows the newest posts first. Which post appears at the top?\n'
-        '\n'
-        'newestFirst(feed) = [C, B, A]\n'
-        'first(list) = the first item in list\n'
-        'first(newestFirst(feed)) → ?',
-        ('C',),
-        'The inner call returns [C, B, A]. The outer call selects C.',
-    ),
-    diagnose(
-        2008,
-        NESTED_FUNCTION_CALLS,
-        'A search box removes spaces at both ends, then counts characters.\n'
-        '\n'
-        '1  query = "  cat  "\n'
-        '2  length(trim(query))\n'
-        '3  → trim(7)\n'
-        '4  → 7',
-        3,
-        ('length ran before trim', 'wrong order', 'counted spaces before trimming'),
-        'Line 3 counts the untrimmed text. Trimming first leaves "cat", which has length 3.',
-    ),
-    gap(
-        2009,
-        NESTED_FUNCTION_CALLS,
-        'Type the number passed to display.\n'
-        '\n'
-        'unread(inbox) = 6\n'
-        'badge(n) = n + 1\n'
-        'display(badge(unread(inbox))) → display(____)',
-        ('7',),
-        'unread returns 6. The badge adds 1 before display receives the value.',
-    ),
-    predict(
-        2010,
-        PASSING_FUNCTIONS_AS_ARGUMENTS,
-        'onClick stores a function to run later. Which function is stored?\n'
-        '\n'
-        'save() = writeDraft()\n'
-        'onClick(button, save)',
-        ('save',),
-        'The button stores save. Clicking the button will call it.',
-    ),
-    diagnose(
-        2011,
-        PASSING_FUNCTIONS_AS_ARGUMENTS,
-        'The draft should be saved only after a click. onClick expects a function.\n'
-        '\n'
-        '1  save() = writeDraft()\n'
-        '2  onClick(button, save())',
-        2,
-        (
-            'save is called immediately',
-            'save is called too early',
-            'passed the result instead of the function',
-            'save() should be save',
+    # Diagnose - select the underlying mistake
+    Question(
+        question_id=UUID(int=2005),
+        concept_id=POSITIONAL_ARGUMENT_BINDING,
+        type='diagnose',
+        prompt='Why is the final step incorrect?',
+        code=(
+            'send(to, text) = deliver(to, text)',
+            'send("Kai", "Hello")',
+            '→ deliver("Hello", "Kai")',
         ),
-        'Line 2 calls save during setup. Pass save so the button can call it later.',
-    ),
-    gap(
-        2012,
-        PASSING_FUNCTIONS_AS_ARGUMENTS,
-        'Type the function name that lets map shorten each title. map calls its first argument on each item.\n'
-        '\n'
-        'shorten(title) = first 20 characters of title\n'
-        'map(____, titles)',
-        ('shorten',),
-        'map needs the function shorten so it can supply each title in turn.',
-    ),
-    predict(
-        2013,
-        RECURSIVE_BASE_CASE,
-        'A folder contains no files. How many bytes does size return?\n'
-        '\n'
-        'size([]) = 0\n'
-        'size(files) = bytes(first(files)) + size(rest(files)) for nonempty files\n'
-        'size([]) → ?',
-        ('0',),
-        'The empty list matches the stopping case immediately. No file is read.',
-    ),
-    diagnose(
-        2014,
-        RECURSIVE_BASE_CASE,
-        'Count the comments in a thread. An empty thread has no comments.\n'
-        '\n'
-        '1  count([]) = 1\n'
-        '2  count(items) = 1 + count(rest(items)) for nonempty items',
-        1,
-        (
-            'empty thread should return 0',
-            'wrong base case',
-            'counts an extra comment',
-            'empty list should return zero',
+        options=(
+            'The message is missing',
+            'The arguments are reversed',
+            'The function runs twice',
         ),
-        'Line 1 counts a comment that does not exist. Every thread will be overcounted by one.',
-    ),
-    gap(
-        2015,
-        RECURSIVE_BASE_CASE,
-        'A search should report false when no matching file exists. Type true or false.\n'
-        '\n'
-        'found([]) = ____\n'
-        'found(files) = matches(first(files)) or found(rest(files)) for nonempty files',
-        ('false',),
-        'An empty list has no match. Returning true would make every unsuccessful search succeed.',
-    ),
-    predict(
-        2016,
-        RECURSIVE_STEP,
-        'A worker processes one queued job per call. How many jobs remain in the next call?\n'
-        '\n'
-        'run(0) = done\n'
-        'run(n) = process one job, then run(n - 1) for n > 0\n'
-        'run(4)',
-        ('3',),
-        'One job finishes before the next call, leaving three jobs.',
-    ),
-    diagnose(
-        2017,
-        RECURSIVE_STEP,
-        'Each failed upload should consume one retry. Assume every upload fails.\n'
-        '\n'
-        '1  retry(0) = stop\n'
-        '2  retry(n) = attempt upload, then retry(n) for n > 0',
-        2,
-        (
-            'retry count never decreases',
-            'same argument',
-            'no progress',
-            'n stays the same',
-            'the counter never changes',
+        answer=('The arguments are reversed',),
+        explanation=(
+            'The first argument is the recipient. '
+            'The result should be deliver("Kai", "Hello").'
         ),
-        'Line 2 passes the same retry budget back. Use retry(n - 1) to reach zero.',
     ),
-    gap(
-        2018,
-        RECURSIVE_STEP,
-        'A batch holds exactly 10 records. The starting count is a positive multiple of 10. Type the amount to subtract after a full batch.\n'
-        '\n'
-        'sync(0) = done\n'
-        'sync(n) = upload one batch, then sync(n - ____) for n > 0',
-        ('10', 'ten'),
-        'Each call processes 10 records, so 30 remaining becomes 20, then 10, then 0.',
+    # Fill-in-the-gap -keyboard input with dynamic autocomplete
+    Question(
+        question_id=UUID(int=2012),
+        concept_id=PASSING_FUNCTIONS_AS_ARGUMENTS,
+        type='fill-in-gaps',
+        prompt='Type the function name that makes map shorten every title.',
+        code=(
+            'shorten(title) = first 20 characters of title',
+            'uppercase(title) = title in capital letters',
+            'map(____, titles)',
+        ),
+        answer=('shorten',),
+        explanation=('Pass shorten itself so map can call it on each title.'),
     ),
 )
 

@@ -78,7 +78,7 @@ def mark_answer(
 
     return MarkResult(
         question_id=question_id,
-        question=question.question,
+        question=question.prompt,
         is_correct=res,
         explanation=None if res else question.explanation,
     )
