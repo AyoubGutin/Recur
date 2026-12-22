@@ -52,7 +52,6 @@ def classify_dag(DAG, fetch_mastery, fetch_prerequisites):
 
 
 # to-do:
-# - traversal
 # - validatoin
 # - tests
 
@@ -71,3 +70,33 @@ def get_ancestors(concept, fetch_prerequisites):
                 queue.append(prereq)
 
     return visited - {concept}
+
+
+# A malformed graph can contain duplicate relationships, missing concepts, self dependencies and circular dependencies. The builder wil handle the first two
+# the validation should happen when loading or modifying it, rather than every time a learner answers a question.
+
+
+def validate(DAG, fetch_prerequisites):
+    """Validate the knowledge graph contains no cycles (DFS)"""
+    visited = set()  # explored, memoise a concepts prereqs subgraph
+    visiting = set()  # currently exploring
+
+    def dfs(concept) -> bool:
+        if concept in visiting:
+            return False
+
+        if concept in visited:
+            return True
+
+        visiting.add(concept)
+
+        for prereq in fetch_prerequisites(concept):
+            if not dfs(prereq):
+                return False
+
+        visiting.remove(concept)
+        visited.add(concept)
+
+        return True
+
+    return all(dfs(concept) for concept in DAG)
