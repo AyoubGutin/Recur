@@ -3,6 +3,8 @@ Data access layer
 
 Iteration 1 - backed by in-memory dicts. Wanted to build the services reliant on the objects, without implementing the db first to test everything.
 
+EVERYTHING BRLOW IS TEMP
+
 """
 
 from uuid import UUID
