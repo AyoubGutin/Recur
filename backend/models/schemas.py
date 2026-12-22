@@ -4,8 +4,9 @@ Pydantic API request/response schemas
 
 from uuid import UUID
 
-from domain import QuestionType
 from pydantic import BaseModel, ConfigDict
+
+from backend.models.domain import QuestionType
 
 
 class QuestionOut(BaseModel):
@@ -15,7 +16,8 @@ class QuestionOut(BaseModel):
 
     question_id: UUID
     concept_id: UUID
-    question: str
+    prompt: str
+    code: tuple[str, ...]
     options: tuple[str, ...] | None = None
     type: QuestionType
 

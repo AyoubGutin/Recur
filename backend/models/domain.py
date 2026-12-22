@@ -13,7 +13,8 @@ QuestionType = Literal['predict', 'diagnose', 'fill-in-gaps']
 class Question:
     question_id: UUID
     concept_id: UUID
-    question: str
+    prompt: str
+    code: tuple[str, ...]
     answer: tuple[str, ...]
     explanation: str
     type: QuestionType

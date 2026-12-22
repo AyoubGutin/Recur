@@ -63,7 +63,7 @@ The final diagram zooms into the database, and shows what individual tables are 
 - the `learner` table does not have any PII for the POC
 - each question is tracked through `question_attempts` which is consolidated in the `task_attempts` table. This enables the `mastery` trajectory. The `bkt_params` provides the parameters for the BKT model, for each concept. It is designed to be extensible.
 
-![ERD](../images/schema/erd_v1.png)
+![ERD](../images/schema/erd_v3.png)
 
 ## Future Extensions (Out of Scope for POC)
 
