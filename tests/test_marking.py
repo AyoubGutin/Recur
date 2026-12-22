@@ -1,9 +1,10 @@
-from backend.models.domain import Question, MarkResult
 from uuid import uuid4
-from backend.marking import mark_answer
-from backend.exceptions import EntityNotFoundError
+
 import pytest
 
+from backend.exceptions import EntityNotFoundError
+from backend.marking import mark_answer
+from backend.models.domain import MarkResult, Question
 
 MOCK_QUESTION = Question(
     question_id=uuid4(),

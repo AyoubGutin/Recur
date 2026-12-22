@@ -29,10 +29,26 @@ class MarkResult:
 
 
 @dataclass(frozen=True)
-class Concept:
+class Course:
     course_id: UUID
     name: str
     description: str
+
+
+@dataclass(frozen=True)
+class Concept:
+    concept_id: UUID
+    course_id: UUID
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class ConceptHierarchy:
+    concept_h_id: UUID
+    concept_id: UUID
+    prereq_concept_id: UUID
+    strength: float
 
 
 @dataclass(frozen=True)
