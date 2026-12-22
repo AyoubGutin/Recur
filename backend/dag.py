@@ -11,6 +11,7 @@ Responsibilities:
 - Validate the graph does not violate DAG properties.
 """
 
+from collections import deque
 from collections.abc import Generator
 
 # Predicates
@@ -48,3 +49,25 @@ def classify_dag(DAG, fetch_mastery, fetch_prerequisites):
 
         dag_mapping[concept] = classify_concept(score, prereq_scores)
     return dag_mapping
+
+
+# to-do:
+# - traversal
+# - validatoin
+# - tests
+
+
+def get_ancestors(concept, fetch_prerequisites):
+    """Implements BFS  -> explores graph one level at a time. Invariant: Every concept in the queue has been marked visisted."""
+    visited = {concept}  # concepts discovered already
+    queue = deque([concept])  # cocnepts discovered but not finished
+
+    while queue:
+        oldest = queue.popleft()
+        prereqs = fetch_prerequisites(oldest)
+        for prereq in prereqs:
+            if prereq not in visited:
+                visited.add(prereq)
+                queue.append(prereq)
+
+    return visited - {concept}
