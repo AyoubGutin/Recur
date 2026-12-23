@@ -12,7 +12,7 @@ Responsibilities:
 """
 
 from collections import deque
-from collections.abc import Generator
+from collections.abc import Iterable
 
 # Predicates
 
@@ -24,14 +24,14 @@ def is_mastered(score: float) -> bool:
     return score >= MASTERY_THRESHOLD
 
 
-def is_unlocked(score: float, prereq_scores: Generator[float]) -> bool:
+def is_unlocked(score: float, prereq_scores: Iterable[float]) -> bool:
     """A concept is unlocked if all prerequisites are mastered, and concept itself is unmastered"""
     return not is_mastered(score) and all(
         is_mastered(p_score) for p_score in prereq_scores
     )
 
 
-def classify_concept(score: float, prereq_scores: Generator[float]) -> str:
+def classify_concept(score: float, prereq_scores: Iterable[float]) -> str:
     if is_mastered(score):
         return 'm'
     elif is_unlocked(score, prereq_scores):
@@ -49,11 +49,6 @@ def classify_dag(DAG, fetch_mastery, fetch_prerequisites):
 
         dag_mapping[concept] = classify_concept(score, prereq_scores)
     return dag_mapping
-
-
-# to-do:
-# - validatoin
-# - tests
 
 
 def get_ancestors(concept, fetch_prerequisites):
