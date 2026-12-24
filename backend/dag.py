@@ -69,12 +69,11 @@ def get_ancestors(concept, fetch_prerequisites):
 
 # A malformed graph can contain duplicate relationships, missing concepts, self dependencies and circular dependencies. The builder wil handle the first two
 # the validation should happen when loading or modifying it, rather than every time a learner answers a question.
-
-
-def validate(DAG, fetch_prerequisites):
-    """Validate the knowledge graph contains no cycles (DFS)"""
+def topological_sort(DAG, fetch_prerequisites):
+    """Performs DGS, detects cycles, and builds an order"""
     visited = set()  # explored, memoise a concepts prereqs subgraph
     visiting = set()  # currently exploring
+    topological_order = []
 
     def dfs(concept) -> bool:
         if concept in visiting:
@@ -91,7 +90,17 @@ def validate(DAG, fetch_prerequisites):
 
         visiting.remove(concept)
         visited.add(concept)
+        topological_order.append(concept)
 
         return True
 
-    return all(dfs(concept) for concept in DAG)
+    for concept in DAG:
+        if not dfs(concept):
+            return None
+
+    return topological_order[::-1]
+
+
+def validate(DAG, fetch_prerequisites):
+    """Validate the knowledge graph contains no cycles (DFS)"""
+    return topological_sort(DAG, fetch_prerequisites) is not None
