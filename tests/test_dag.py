@@ -4,9 +4,9 @@ from backend.dag import (
     MASTERY_THRESHOLD,
     classify_concept,
     classify_dag,
+    get_ancestors,
     is_mastered,
     is_unlocked,
-    get_ancestors,
     validate,
 )
 
@@ -65,10 +65,23 @@ def test_get_ancestors():
 
 
 def test_validate():
-    valid_cycle = {'A': (), 'B': ('A',), 'C': ('A',), 'D': ('B', 'C')}
-    invalid_cycle = {'A': ('B',), 'B': ('A',), 'C': ('A',), 'D': ('B', 'C')}
-    invalid_cycle_2 = {'A': ('B',), 'B': ('A',), 'C': ('A',), 'D': ('B', 'C', 'A')}
+    valid_cycle = {'A': (), 'B': ('A',), 'C': ('A',), 'D': ('B', 'C')}  # diamond graph
+    invalid_cycle = {'A': ('B',), 'B': ('A',), 'C': ('A',), 'D': ('B', 'C')}  # loop
+    valid_cycle_2 = {
+        'A': (),
+        'B': ('A',),
+        'C': ('A',),
+        'D': ('B', 'C', 'A'),
+    }  # redundant a -> d, but still valid. changes conditions of locked
+    invalid_cycle_3 = {
+        'A': (),
+        'B': ('A'),
+        'C': ('E'),
+        'D': ('C'),
+        'E': ('C'),
+    }  # disconnected loop
 
     assert validate(valid_cycle, valid_cycle.get)
     assert not validate(invalid_cycle, invalid_cycle.get)
-    assert not validate(invalid_cycle, invalid_cycle_2.get)
+    assert validate(valid_cycle_2, valid_cycle_2.get)
+    assert not validate(invalid_cycle_3, invalid_cycle_3.get)
