@@ -15,6 +15,8 @@ Scheduler -> Which tasks to present
 selector + schedule lives in same module for POC, but are architectrually different
 
 the reccomendations will be dynamic, derived from current state
+
+dag classification -> selector for unlocking potetnial -> task selection based on history
 """
 
 
@@ -49,6 +51,78 @@ def unlocking_potential(
                 mapping[prereqs[0]] += 1
 
     return mapping
+
+
+def task_selection(
+    potential_concepts,
+    fetch_mastery,
+    fetch_task,
+    is_studied,
+    is_never_mastered,
+    consec_failures,
+    fetch_prerequisites,
+):
+    """
+    Selects tasks based on unlocking potential
+
+    primary criterion - highest immediate unlocking potential
+    secondary criterion - closest to mastery
+
+    scenarios (order by precedence):
+    - never mastered, never studied -> lesson
+    - repeated failures -> targeted prereq review (only one selection in this case)
+    - previously studied, never mastered -> review w/ more questions
+    - previously mastered, subsequently forgotten -> quick review
+
+    Parameters
+    ----------
+    potential_concepts : dict
+        Dictionary of currently unlocked concepts, to how many concepts would unlock if mastered
+    fetch_mastery : callable
+        Function to fetch the latest mastery score of a concept
+    fetch_task : callable
+        Function to fetch the task associated with the concept and task type
+    is_studied : callable
+        Function to check if a user has studied a concept before
+    is_never_mastered : callable
+        Function to check if a user has ever mastered a concept before
+    consec_failures : callable
+        Function to how many consecutive failures a user has had with a concept
+    fetch_prerequisites : callable
+        Function to fetch a concepts prereqs.
+
+
+    """
+
+    queued_tasks = []
+    sorted_concepts = sorted(
+        potential_concepts,
+        key=lambda id: (potential_concepts.get(id), fetch_mastery(id)),
+        reverse=True,
+    )
+
+    # if learner is struggling on a concept, then focus on just that
+    for concept in sorted_concepts:
+        if is_studied(concept) and consec_failures(concept) >= 3:
+            queued_tasks = [
+                fetch_task(prereq, 'review+') for prereq in fetch_prerequisites(concept)
+            ]
+            if len(queued_tasks) == 0:
+                queued_tasks = fetch_task(concept, 'lesson')
+            return queued_tasks
+
+    # otherwise, get top 3 reccomendations
+    sorted_concepts = sorted_concepts[:3]
+
+    for concept in sorted_concepts:
+        if not is_studied(concept) and is_never_mastered(concept):
+            queued_tasks.append(fetch_task(concept, 'lesson'))
+        elif is_studied(concept) and is_never_mastered(concept):
+            queued_tasks.append(fetch_task(concept, 'review+'))
+        else:
+            queued_tasks.append(fetch_task(concept, 'review'))
+
+    return queued_tasks
 
 
 def retrieve_tasks(recs, unlocked, fetch_tasks):
