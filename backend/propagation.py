@@ -39,6 +39,8 @@ def strongest_paths(
 
             strongest[prereq] = max(strongest.get(prereq, 0.0), cum_s)
 
+    return strongest
+
 
 def propagation_heuristic(ancestor_mastery: float, mastery_gain: float, s: float):
     """
@@ -53,3 +55,32 @@ def propagation_heuristic(ancestor_mastery: float, mastery_gain: float, s: float
     """
 
     return ancestor_mastery + (1 - ancestor_mastery) * mastery_gain * s
+
+
+def propagate(
+    concept,
+    before,
+    after,
+    fetch_mastery,
+    topological_sorted,
+    fetch_strength,
+    fetch_prerequisites,
+) -> dict:
+    mastery_change = mastery_gain(before, after)
+
+    if mastery_change == 0:
+        return {}
+
+    paths = strongest_paths(
+        concept, topological_sorted, fetch_strength, fetch_prerequisites
+    )
+
+    updated_mastery = {}
+
+    for c, s in paths.items():
+        if c == concept:
+            continue
+        c_mastery = fetch_mastery(c)
+        updated_mastery[c] = propagation_heuristic(c_mastery, mastery_change, s)
+
+    return updated_mastery
