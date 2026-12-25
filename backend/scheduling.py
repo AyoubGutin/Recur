@@ -108,7 +108,7 @@ def task_selection(
                 fetch_task(prereq, 'review+') for prereq in fetch_prerequisites(concept)
             ]
             if len(queued_tasks) == 0:
-                queued_tasks = fetch_task(concept, 'lesson')
+                queued_tasks = [fetch_task(concept, 'lesson')]
             return queued_tasks
 
     # otherwise, get top 3 reccomendations
