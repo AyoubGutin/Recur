@@ -105,7 +105,7 @@ def task_selection(
     for concept in sorted_concepts:
         if is_studied(concept) and consec_failures(concept) >= 3:
             queued_tasks = [
-                fetch_task(prereq, 'review+') for prereq in fetch_prerequisites(concept)
+                fetch_task(prereq, 'review') for prereq in fetch_prerequisites(concept)
             ]
             if len(queued_tasks) == 0:
                 queued_tasks = [fetch_task(concept, 'lesson')]
@@ -118,8 +118,8 @@ def task_selection(
         if not is_studied(concept) and is_never_mastered(concept):
             queued_tasks.append(fetch_task(concept, 'lesson'))
         elif is_studied(concept) and is_never_mastered(concept):
-            queued_tasks.append(fetch_task(concept, 'review+'))
-        else:
             queued_tasks.append(fetch_task(concept, 'review'))
+        else:
+            queued_tasks.append(fetch_task(concept, 'quick_review'))
 
     return queued_tasks
