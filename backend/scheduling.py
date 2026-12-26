@@ -123,13 +123,3 @@ def task_selection(
             queued_tasks.append(fetch_task(concept, 'review'))
 
     return queued_tasks
-
-
-def retrieve_tasks(recs, unlocked, fetch_tasks):
-    mapping = {}
-    for unlocked_c in unlocked:
-        if unlocked_c not in recs:
-            tasks = fetch_tasks(unlocked_c, 1)
-            mapping[unlocked_c] = tasks
-
-    return mapping
