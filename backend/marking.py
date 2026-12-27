@@ -9,10 +9,9 @@ Structure of module:
 - If correct, return True
 - Otherwise, return False, prompting an explanation signal
 
-Decouples the marking from the databbase and endpoints.
+Decouples the marking from the database and endpoints.
 """
 
-from collections.abc import Callable
 from uuid import UUID
 
 from backend.exceptions import EntityNotFoundError
@@ -51,9 +50,7 @@ def _compare_answers(q_answer: tuple[str, ...], l_answer: str) -> bool:
     return False
 
 
-def mark_answer(
-    question_id: UUID, answer: str, fetch_question: Callable[[UUID], Question | None]
-) -> MarkResult:
+def mark_answer(question_id: UUID, answer: str, question: Question) -> MarkResult:
     """Marks a given answer: sends a payload of the marking
 
     Parameters
@@ -71,7 +68,6 @@ def mark_answer(
         The payload of the marking.
     """
 
-    question = fetch_question(question_id)
     if not question:
         raise EntityNotFoundError(question_id, 'Question')
     res = _compare_answers(question.answer, answer)
