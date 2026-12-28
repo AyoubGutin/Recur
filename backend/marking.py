@@ -50,7 +50,9 @@ def _compare_answers(q_answer: tuple[str, ...], l_answer: str) -> bool:
     return False
 
 
-def mark_answer(question_id: UUID, answer: str, question: Question) -> MarkResult:
+def mark_answer(
+    question_id: UUID, answer: str, question: Question | None
+) -> MarkResult:
     """Marks a given answer: sends a payload of the marking
 
     Parameters

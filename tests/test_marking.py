@@ -27,7 +27,7 @@ def test_marking_correct():
     user_answer_correct_3 = 'primitive.'
 
     assert mark_answer(
-        MOCK_QUESTION.question_id, user_answer_correct_1, lambda _: MOCK_QUESTION
+        MOCK_QUESTION.question_id, user_answer_correct_1, MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
         question=MOCK_QUESTION.prompt,
@@ -36,7 +36,7 @@ def test_marking_correct():
     )
 
     assert mark_answer(
-        MOCK_QUESTION.question_id, user_answer_correct_2, lambda _: MOCK_QUESTION
+        MOCK_QUESTION.question_id, user_answer_correct_2, MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
         question=MOCK_QUESTION.prompt,
@@ -45,7 +45,7 @@ def test_marking_correct():
     )
 
     assert mark_answer(
-        MOCK_QUESTION.question_id, user_answer_correct_3, lambda _: MOCK_QUESTION
+        MOCK_QUESTION.question_id, user_answer_correct_3, MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
         question=MOCK_QUESTION.prompt,
@@ -58,7 +58,7 @@ def test_marking_incorrect():
     user_answer_incorrect = 'Compound'
 
     assert mark_answer(
-        MOCK_QUESTION.question_id, user_answer_incorrect, lambda _: MOCK_QUESTION
+        MOCK_QUESTION.question_id, user_answer_incorrect, MOCK_QUESTION
     ) == MarkResult(
         question_id=MOCK_QUESTION.question_id,
         question=MOCK_QUESTION.prompt,
@@ -72,4 +72,4 @@ def test_marking_not_found():
     wrong_id = uuid4()
 
     with pytest.raises(EntityNotFoundError):
-        mark_answer(wrong_id, user_answer_incorrect, lambda _: None)
+        mark_answer(wrong_id, user_answer_incorrect, None)

@@ -22,6 +22,17 @@ PREREQS_NO_DEPENDENT = {
     'C': (),
 }
 
+dag_classified = {
+    'A': 'l',
+    'B': 'l',
+    'C': 'l',
+    'D': 'l',
+    'E': 'u',
+    'F': 'm',
+    'G': 'l',
+    'H': 'u',
+}
+
 tasks = {
     'F': {
         'lesson': 'LessonTaskF',
@@ -59,16 +70,6 @@ def test_independent_candidates():
 
 
 def test_unlocked_candidates():
-    dag_classified = {
-        'A': 'l',
-        'B': 'l',
-        'C': 'l',
-        'D': 'l',
-        'E': 'u',
-        'F': 'm',
-        'G': 'l',
-        'H': 'u',
-    }
 
     assert unlocking_potential(
         dag_classified,
@@ -89,15 +90,13 @@ def test_unlocked_candidates():
 def test_task_selection_struggling(consec_failures, expected):
     """covers struggling concepts. prereq and lesson fallback"""
 
-    potential_concepts = {'E': 2, 'H': 1}
-
     is_studied = {'E': True, 'H': True}
     is_never_mastered = {'E': True, 'H': True}
     mastery = {'E': 0.6, 'H': 0.2}
 
     assert (
         task_selection(
-            potential_concepts,
+            dag_classified,
             mastery.get,
             lambda concept, t: tasks[concept][t],
             is_studied.get,
@@ -111,14 +110,13 @@ def test_task_selection_struggling(consec_failures, expected):
 
 def test_task_selection_normal():
     """normal branch of the task selection"""
-    potential_concepts = {'E': 2, 'H': 1}
     is_studied = {'E': True, 'H': False}
     consec_failures = {'E': 0, 'H': 0}
     is_never_mastered = {'E': True, 'H': False}
     mastery = {'E': 0.6, 'H': 0.5}
 
     assert task_selection(
-        potential_concepts,
+        dag_classified,
         mastery.get,
         lambda concept, t: tasks[concept][t],
         is_studied.get,

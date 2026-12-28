@@ -54,7 +54,7 @@ def unlocking_potential(
 
 
 def task_selection(
-    potential_concepts,
+    dag_classified,
     fetch_mastery,
     fetch_task,
     is_studied,
@@ -76,8 +76,8 @@ def task_selection(
 
     Parameters
     ----------
-    potential_concepts : dict
-        Dictionary of currently unlocked concepts, to how many concepts would unlock if mastered
+    dag_classified : dict
+        The DAG classified based on a user's mastery
     fetch_mastery : callable
         Function to fetch the latest mastery score of a concept
     fetch_task : callable
@@ -95,6 +95,7 @@ def task_selection(
     """
 
     queued_tasks = []
+    potential_concepts = unlocking_potential(dag_classified, fetch_prerequisites)
     sorted_concepts = sorted(
         potential_concepts,
         key=lambda id: (potential_concepts.get(id), fetch_mastery(id)),

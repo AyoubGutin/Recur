@@ -11,11 +11,12 @@ Key responsbilities
 from collections.abc import Callable
 from uuid import UUID
 
-from backend.marking import mark_answer
-from backend.models.domain import MarkResult, Question, BKTParams
 from backend.bkt import bkt_update
-from backend.dag import classify_dag, validate, topological_sort
+from backend.dag import classify_dag, topological_sort, validate
+from backend.marking import mark_answer
+from backend.models.domain import BKTParams, MarkResult, Question
 from backend.propagation import propagate
+from backend.scheduling import task_selection
 
 
 class Orchestrator:
@@ -47,6 +48,7 @@ class Orchestrator:
         )
 
         if self.repository.is_task_finished(t_attempt_id):
+            self.finalise_task(t_attempt_id)
             return marking_result, True
 
         return marking_result, False
@@ -80,5 +82,41 @@ class Orchestrator:
         for c, p in masteries.items():
             self.repository.update_mastery(learner_id, c, t_attempt_id, p)
 
-    def task_selections(self, concept_id):
-        pass
+    def queue_tasks(self, concept_id, learner_id):
+        """
+        based on a classified dag
+        """
+
+        def fetch_mastery(c):
+            return self.repository.fetch_mastery(learner_id, c)
+
+        dag_classified = classify_dag(
+            self.repository.fetch_dag(concept_id),
+            fetch_mastery,
+            self.repository.fetch_prerequisites,
+        )
+
+        queued_tasks = task_selection(
+            dag_classified,
+            fetch_mastery,
+            self.repository.fetch_task,
+            lambda c: self.repository.is_studied_concept(learner_id, c),
+            lambda c: self.repository.is_never_mastered_concept(learner_id, c),
+            lambda c: self.repository.consec_failures_concept(learner_id, c),
+            self.repository.fetch_prerequisites,
+        )
+
+        return queued_tasks
+
+    def finalise_task(self, t_attempt_id):
+        questions: list = self.repository.fetch_question_attempts(
+            t_attempt_id
+        )  # will be ordered
+        completed_at = questions[-1].completed_at
+        score = 0
+        for question in questions:
+            score += 1 if question.is_correct else 0
+
+        self.repository.update_task_attempt(
+            t_attempt_id, completed_at=completed_at, score=score
+        )
