@@ -58,12 +58,13 @@ There is an API router, through which the browser and backend communicate with, 
 
 ## Data Model - ERD
 
+NOT UDPATED FOR ERD V4
 The final diagram zooms into the database, and shows what individual tables are composed of, and how they relate to each other, in order to form the database Recur relies on.
 
 - the `learner` table does not have any PII for the POC
 - each question is tracked through `question_attempts` which is consolidated in the `task_attempts` table. This enables the `mastery` trajectory. The `bkt_params` provides the parameters for the BKT model, for each concept. It is designed to be extensible.
 
-![ERD](../images/schema/erd_v3.png)
+![ERD](../images/schema/erd_v4.png)
 
 ## Future Extensions (Out of Scope for POC)
 

@@ -8,9 +8,6 @@ Key responsbilities
 - should provide an endpoint for reciving an answer and propagating it w/ the services
 """
 
-from collections.abc import Callable
-from uuid import UUID
-
 from backend.bkt import bkt_update
 from backend.dag import classify_dag, topological_sort
 from backend.marking import mark_answer
