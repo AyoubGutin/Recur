@@ -83,6 +83,8 @@ class Orchestrator:
         for c, p in masteries.items():
             self.repository.update_mastery(learner_id, c, t_attempt_id, p)
 
+        return masteries
+
     def queue_tasks(self, concept_id, learner_id):
         """
         based on a classified dag
