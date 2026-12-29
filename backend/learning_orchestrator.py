@@ -12,9 +12,9 @@ from collections.abc import Callable
 from uuid import UUID
 
 from backend.bkt import bkt_update
-from backend.dag import classify_dag, topological_sort, validate
+from backend.dag import classify_dag, topological_sort
 from backend.marking import mark_answer
-from backend.models.domain import BKTParams, MarkResult, Question
+from backend.models.domain import BKTParams, MarkResult, Question, QuestionAttempt
 from backend.propagation import propagate
 from backend.scheduling import task_selection
 
@@ -112,12 +112,12 @@ class Orchestrator:
         return queued_tasks
 
     def finalise_task(self, t_attempt_id):
-        questions: list = self.repository.fetch_question_attempts(
-            t_attempt_id
+        question_attempts: list[QuestionAttempt] = (
+            self.repository.fetch_question_attempts(t_attempt_id)
         )  # will be ordered
-        completed_at = questions[-1].completed_at
+        completed_at = question_attempts[-1].completed_at
         score = 0
-        for question in questions:
+        for question in question_attempts:
             score += 1 if question.is_correct else 0
 
         self.repository.update_task_attempt(

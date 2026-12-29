@@ -5,6 +5,7 @@ Internal dataclasses
 from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
+from datetime import datetime
 
 QuestionType = Literal['predict', 'diagnose', 'fill-in-gaps']
 
@@ -50,6 +51,16 @@ class ConceptHierarchy:
     concept_id: UUID
     prereq_concept_id: UUID
     strength: float
+
+
+@dataclass(frozen=True)
+class QuestionAttempt:
+    q_attempt_id: UUID
+    t_attempt_id: UUID
+    question_id: UUID
+    started_at: datetime | None
+    completed_at: datetime | None
+    is_correct: bool
 
 
 @dataclass(frozen=True)

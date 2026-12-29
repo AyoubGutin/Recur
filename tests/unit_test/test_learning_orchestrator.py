@@ -7,16 +7,18 @@ when repository.fetch_question is called.
 
 The functions being mocked work with a database, so that will be separated separetly, as the correctness of it
 cannot be verified with these unit tests below.
+
+queue_tasks is not tested, as there is no logic in it, its just passing results from one function to another.
 """
 
 from datetime import datetime, timedelta
 from unittest.mock import Mock, call
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 
 from backend.learning_orchestrator import Orchestrator
-from backend.models.domain import BKTParams, MarkResult, Question
+from backend.models.domain import BKTParams, MarkResult, Question, QuestionAttempt
 
 MOCK_QUESTION = Question(
     question_id=UUID(int=202),
@@ -229,4 +231,54 @@ class TestProcessIndividualBKT:
         )
         assert orchestrator.repository.update_mastery.call_count == len(
             expected_masteries
+        )
+
+
+class TestFinaliseTask:
+    def test_update_task_attempt(self, orchestrator):
+        # Arrange
+        t_attempt_id = UUID(int=101)
+        t1 = datetime(2026, 1, 1, 10, 0, 0)
+        t2 = datetime(2026, 1, 1, 10, 1, 0)
+        t3 = datetime(2026, 1, 1, 10, 2, 0)
+        score = 2
+        question_attempts = [
+            QuestionAttempt(
+                q_attempt_id=uuid4(),
+                t_attempt_id=t_attempt_id,
+                question_id=uuid4(),
+                started_at=datetime.now(),
+                completed_at=t1,
+                is_correct=True,
+            ),
+            QuestionAttempt(
+                q_attempt_id=uuid4(),
+                t_attempt_id=t_attempt_id,
+                question_id=uuid4(),
+                started_at=datetime.now(),
+                completed_at=t2,
+                is_correct=True,
+            ),
+            QuestionAttempt(
+                q_attempt_id=uuid4(),
+                t_attempt_id=t_attempt_id,
+                question_id=uuid4(),
+                started_at=datetime.now(),
+                completed_at=t3,
+                is_correct=False,
+            ),
+        ]
+
+        orchestrator.repository.fetch_question_attempts.return_value = question_attempts
+        orchestrator.repository.update_task_attempt.return_value = None
+
+        # Act
+        orchestrator.finalise_task(t_attempt_id)
+
+        # Assert
+        orchestrator.repository.fetch_question_attempts.assert_called_once_with(
+            t_attempt_id
+        )
+        orchestrator.repository.update_task_attempt.assert_called_once_with(
+            t_attempt_id, completed_at=question_attempts[-1].completed_at, score=score
         )
