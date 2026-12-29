@@ -35,6 +35,7 @@ class Orchestrator:
         question: Question = self.repository.fetch_question(question_id)
 
         marking_result: MarkResult = mark_answer(question_id, answer, question)
+
         self.repository.update_question_attempt(
             t_attempt_id,
             question_id,
