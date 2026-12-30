@@ -15,11 +15,11 @@ class Question:
     question_id: UUID
     concept_id: UUID
     prompt: str
-    code: tuple[str, ...]
+    code: tuple[tuple[int, str], ...]
     answer: tuple[str, ...]
     explanation: str
     type: QuestionType
-    options: tuple[str, ...] | None = None
+    options: tuple[tuple[int, str], ...] | None = None
 
 
 @dataclass(frozen=True)

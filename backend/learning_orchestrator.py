@@ -20,11 +20,9 @@ class Orchestrator:
     def __init__(self, repository):
         self.repository = repository
 
-    def start_task(self, learner_id, task_id, task_start_time):
-        t_attempt = self.repository.log_task_attempt(
-            learner_id, task_id, task_start_time
-        )
-        return t_attempt.id
+    def start_task(self, learner_id, task_id):
+        t_attempt_id = self.repository.log_task_attempt(learner_id, task_id)
+        return t_attempt_id
 
     def receive_answer(
         self, t_attempt_id, question_id, learner_id, answer, started_at, completed_at
@@ -33,7 +31,7 @@ class Orchestrator:
 
         marking_result: MarkResult = mark_answer(question_id, answer, question)
 
-        self.repository.update_question_attempt(
+        q_attempt_id = self.repository.log_question_attempt(
             t_attempt_id,
             question_id,
             started_at,
@@ -42,7 +40,7 @@ class Orchestrator:
         )
 
         self.process_individual_bkt(
-            question.concept_id, learner_id, marking_result.is_correct, t_attempt_id
+            question.concept_id, learner_id, marking_result.is_correct, q_attempt_id
         )
 
         if self.repository.is_task_finished(t_attempt_id):
@@ -51,7 +49,7 @@ class Orchestrator:
 
         return marking_result, False
 
-    def process_individual_bkt(self, concept_id, learner_id, is_correct, t_attempt_id):
+    def process_individual_bkt(self, concept_id, learner_id, is_correct, q_attempt_id):
         bkt_params: BKTParams = self.repository.fetch_bkt_params(concept_id)
 
         p_prior = self.repository.fetch_mastery(
@@ -78,7 +76,7 @@ class Orchestrator:
         masteries = updated_prior | ancestor_priors
 
         for c, p in masteries.items():
-            self.repository.update_mastery(learner_id, c, t_attempt_id, p)
+            self.repository.log_mastery(learner_id, c, q_attempt_id, p)
 
         return masteries
 
