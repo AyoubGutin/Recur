@@ -28,6 +28,8 @@ from backend.models.domain import (
     Task,
 )
 
+DB = 'recur.db'
+
 
 def gen_id():
     return uuid4()
@@ -42,7 +44,7 @@ sqlite3.register_adapter(UUID, adapt_uuid)
 
 @contextmanager
 def handle_connection():
-    con = sqlite3.connect('schema.sql.db')  # connect to db
+    con = sqlite3.connect(DB)  # connect to db
     try:
         con.row_factory = sqlite3.Row
         yield con
