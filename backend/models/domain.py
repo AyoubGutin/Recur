@@ -76,7 +76,7 @@ class QuestionAttempt:
     started_at: datetime | None
     completed_at: datetime | None
     is_correct: bool
-    flagged: bool
+    flagged: bool | None
 
 
 @dataclass(frozen=True)

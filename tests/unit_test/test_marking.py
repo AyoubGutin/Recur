@@ -17,7 +17,12 @@ MOCK_QUESTION = Question(
     ),
     explanation='Primitive elements are the simplest entities a language is concerned with, providing the means of combination by which compound elements are built from simpler ones.',
     type='predict',
-    options=('Primitive', 'Compound', 'Functions', 'Symbols'),
+    options=(
+        (1, 'Primitive'),
+        (2, 'Compound'),
+        (3, 'Functions'),
+        (4, 'Symbols'),
+    ),
 )
 
 

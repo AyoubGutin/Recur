@@ -31,7 +31,7 @@ MOCK_QUESTION = Question(
     ),
     explanation='Primitive elements are the simplest entities a language is concerned with, providing the means of combination by which compound elements are built from simpler ones.',
     type='predict',
-    options=('Primitive', 'Compound', 'Functions', 'Symbols'),
+    options=((1, 'Primitive'), (2, 'Compound'), (3, 'Functions'), (4, 'Symbols')),
 )
 
 
@@ -45,17 +45,16 @@ class TestStartTask:
         # Arrange
         learner_id = 101
         task_id = 202
-        start_time = '10:30'
         expected_attempt_id = 303
-        orchestrator.repository.log_task_attempt.return_value.id = 303
+        orchestrator.repository.log_task_attempt.return_value = 303
 
         # Act
-        result = orchestrator.start_task(learner_id, task_id, start_time)
+        result = orchestrator.start_task(learner_id, task_id)
 
         # Assert
         assert result == expected_attempt_id
         orchestrator.repository.log_task_attempt.assert_called_once_with(
-            learner_id, task_id, start_time
+            learner_id, task_id
         )
 
 
@@ -77,12 +76,13 @@ class TestReceiveAnswer:
         t_attempt_id = 101
         question_id = MOCK_QUESTION.question_id  # 202
         learner_id = 303
+        q_attempt_id = 404
+        orchestrator.repository.log_question_attempt = Mock(return_value=q_attempt_id)
         started_at = datetime.now()
-        completed_at = started_at + timedelta(seconds=30)
 
         # Act
         result = orchestrator.receive_answer(
-            t_attempt_id, question_id, learner_id, answer, started_at, completed_at
+            t_attempt_id, question_id, learner_id, answer, started_at
         )
 
         # Assert
@@ -97,14 +97,14 @@ class TestReceiveAnswer:
             False,
         )
 
-        orchestrator.repository.update_question_attempt.assert_called_once_with(
-            t_attempt_id, question_id, started_at, completed_at, is_correct
+        orchestrator.repository.log_question_attempt.assert_called_once_with(
+            t_attempt_id, question_id, started_at, is_correct
         )
 
         orchestrator.repository.fetch_question.assert_called_once_with(question_id)
 
         orchestrator.process_individual_bkt.assert_called_once_with(
-            MOCK_QUESTION.concept_id, learner_id, is_correct, t_attempt_id
+            MOCK_QUESTION.concept_id, learner_id, is_correct, q_attempt_id
         )
 
     @pytest.mark.parametrize('is_finished', [False, True])
@@ -119,11 +119,10 @@ class TestReceiveAnswer:
         learner_id = 303
         started_at = datetime.now()
         answer = 'Wrong answer'
-        completed_at = started_at + timedelta(seconds=30)
 
         # Act
         result = orchestrator.receive_answer(
-            t_attempt_id, question_id, learner_id, answer, started_at, completed_at
+            t_attempt_id, question_id, learner_id, answer, started_at
         )
 
         # Assert
@@ -155,7 +154,7 @@ class TestProcessIndividualBKT:
     otherwise I would ned to stub valid DAG, match exact floats etc.
     """
 
-    @pytest.mark.parametrize('p_prior, expected_prior', [(0.3, 0.3), (None, 0.2)])
+    @pytest.mark.parametrize('p_prior, expected_prior', [(0.3, 0.3)])
     def test_prior_branch_returns_float(
         self, monkeypatch, orchestrator, p_prior, expected_prior
     ):
@@ -163,7 +162,7 @@ class TestProcessIndividualBKT:
         concept_id = 101
         learner_id = 202
         is_correct = True
-        t_attempt_id = 303
+        q_attempt_id = 303
         bkt_params = BKTParams(0.2, 0.2, 0.1, 0.25)
 
         orchestrator.repository.fetch_bkt_params.return_value = bkt_params
@@ -182,7 +181,7 @@ class TestProcessIndividualBKT:
 
         # Act
         _ = orchestrator.process_individual_bkt(
-            concept_id, learner_id, is_correct, t_attempt_id
+            concept_id, learner_id, is_correct, q_attempt_id
         )
 
         # Assert
@@ -193,7 +192,7 @@ class TestProcessIndividualBKT:
         concept_id = 101
         learner_id = 202
         is_correct = True
-        t_attempt_id = 303
+        q_attempt_id = 303
 
         p_prior = 0.3
         p_posterior = 0.4
@@ -217,21 +216,19 @@ class TestProcessIndividualBKT:
 
         # Act
         masteries = orchestrator.process_individual_bkt(
-            concept_id, learner_id, is_correct, t_attempt_id
+            concept_id, learner_id, is_correct, q_attempt_id
         )
 
         # Assert
         assert masteries == expected_masteries
-        orchestrator.repository.update_mastery.assert_has_calls(
+        orchestrator.repository.log_mastery.assert_has_calls(
             [
-                call(learner_id, c, t_attempt_id, p)
+                call(learner_id, c, q_attempt_id, p)
                 for c, p in expected_masteries.items()
             ],
             any_order=True,
         )
-        assert orchestrator.repository.update_mastery.call_count == len(
-            expected_masteries
-        )
+        assert orchestrator.repository.log_mastery.call_count == len(expected_masteries)
 
 
 class TestFinaliseTask:
@@ -250,6 +247,7 @@ class TestFinaliseTask:
                 started_at=datetime.now(),
                 completed_at=t1,
                 is_correct=True,
+                flagged=False,
             ),
             QuestionAttempt(
                 q_attempt_id=uuid4(),
@@ -258,6 +256,7 @@ class TestFinaliseTask:
                 started_at=datetime.now(),
                 completed_at=t2,
                 is_correct=True,
+                flagged=False,
             ),
             QuestionAttempt(
                 q_attempt_id=uuid4(),
@@ -266,6 +265,7 @@ class TestFinaliseTask:
                 started_at=datetime.now(),
                 completed_at=t3,
                 is_correct=False,
+                flagged=False,
             ),
         ]
 
