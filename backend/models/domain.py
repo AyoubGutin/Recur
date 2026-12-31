@@ -3,11 +3,17 @@ Internal dataclasses
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
-from datetime import datetime
+
+MASTERY_THRESHOLD = 0.8
+FAIL_TASK_CUTOFF = 0.2
+STRUGGLING_THRESHOLD = 3
+CURRENT_BKT_MODEL = 'Version 1'
 
 QuestionType = Literal['predict', 'diagnose', 'fill-in-gaps']
+TaskType = Literal['lesson', 'review', 'quick_review']
 
 
 @dataclass(frozen=True)
@@ -54,6 +60,15 @@ class ConceptHierarchy:
 
 
 @dataclass(frozen=True)
+class Task:
+    task_id: UUID
+    type: TaskType
+    name: str
+    description: str
+    concept_id: tuple[UUID, ...]
+
+
+@dataclass(frozen=True)
 class QuestionAttempt:
     q_attempt_id: UUID
     t_attempt_id: UUID
@@ -61,6 +76,7 @@ class QuestionAttempt:
     started_at: datetime | None
     completed_at: datetime | None
     is_correct: bool
+    flagged: bool
 
 
 @dataclass(frozen=True)

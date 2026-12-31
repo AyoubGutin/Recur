@@ -25,7 +25,12 @@ class Orchestrator:
         return t_attempt_id
 
     def receive_answer(
-        self, t_attempt_id, question_id, learner_id, answer, started_at, completed_at
+        self,
+        t_attempt_id,
+        question_id,
+        learner_id,
+        answer,
+        started_at,
     ):
         question: Question = self.repository.fetch_question(question_id)
 
@@ -35,7 +40,6 @@ class Orchestrator:
             t_attempt_id,
             question_id,
             started_at,
-            completed_at,
             marking_result.is_correct,
         )
 
@@ -51,27 +55,25 @@ class Orchestrator:
 
     def process_individual_bkt(self, concept_id, learner_id, is_correct, q_attempt_id):
         bkt_params: BKTParams = self.repository.fetch_bkt_params(concept_id)
-
         p_prior = self.repository.fetch_mastery(
             learner_id, concept_id
-        )  # will get latest by default via recorded_at
-        if p_prior is None:
-            p_prior = bkt_params.p_initial
-
+        )  # will get latest by default via recorded_at or fallback to p_initial
         p_posterior = bkt_update(p_prior, bkt_params, is_correct)
         updated_prior = {concept_id: p_posterior}
 
-        topological_sorted = topological_sort(
-            self.repository.fetch_dag(concept_id), self.repository.fetch_prerequisites
+        dag = self.repository.fetch_dag(concept_id)  # whole dag for course via concept
+        t_s = topological_sort(
+            dag,
+            dag.get,
         )
         ancestor_priors = propagate(
             concept_id,
             p_prior,
             p_posterior,
             lambda c: self.repository.fetch_mastery(learner_id, c),
-            topological_sorted,
+            t_s,
             self.repository.fetch_strength,
-            self.repository.fetch_prerequisites,
+            dag.get,
         )
         masteries = updated_prior | ancestor_priors
 
@@ -85,14 +87,12 @@ class Orchestrator:
         based on a classified dag
         """
 
+        dag = self.repository.fetch_dag(concept_id)
+
         def fetch_mastery(c):
             return self.repository.fetch_mastery(learner_id, c)
 
-        dag_classified = classify_dag(
-            self.repository.fetch_dag(concept_id),
-            fetch_mastery,
-            self.repository.fetch_prerequisites,
-        )
+        dag_classified = classify_dag(dag, fetch_mastery, dag.get)
 
         queued_tasks = task_selection(
             dag_classified,
@@ -100,7 +100,7 @@ class Orchestrator:
             self.repository.fetch_task,
             lambda c: self.repository.is_studied_concept(learner_id, c),
             lambda c: self.repository.is_never_mastered_concept(learner_id, c),
-            lambda c: self.repository.consec_failures_concept(learner_id, c),
+            lambda c: self.repository.is_struggling(learner_id, c),
             self.repository.fetch_prerequisites,
         )
 

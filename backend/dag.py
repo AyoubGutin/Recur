@@ -14,9 +14,9 @@ Responsibilities:
 from collections import deque
 from collections.abc import Iterable
 
-# Predicates
+from backend.models.domain import MASTERY_THRESHOLD
 
-MASTERY_THRESHOLD = 0.8
+# Predicates
 
 
 def is_mastered(score: float) -> bool:
@@ -70,7 +70,7 @@ def get_ancestors(concept, fetch_prerequisites):
 # A malformed graph can contain duplicate relationships, missing concepts, self dependencies and circular dependencies. The builder wil handle the first two
 # the validation should happen when loading or modifying it, rather than every time a learner answers a question.
 def topological_sort(DAG, fetch_prerequisites):
-    """Performs DGS, detects cycles, and builds an order"""
+    """Performs DGS, detects cycles, and builds an order for propagation order"""
     visited = set()  # explored, memoise a concepts prereqs subgraph
     visiting = set()  # currently exploring
     topological_order = []

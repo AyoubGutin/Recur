@@ -10,14 +10,24 @@ notes:
 - with placehoilders, sqllite receives SQL structure containing ? placeholders. sqllite prepares, and params are bound as data separtely, then is executed - even if supplied data is sql instructions, it is still data
 """
 
-from contextlib import contextmanager
+import random
 import sqlite3
-from exceptions import EntityNotFoundError
-from uuid import uuid4
+from contextlib import contextmanager
 from datetime import datetime
-from dataclasses import dataclass
-from backend.models.domain import Question
-from uuid import UUID
+from uuid import UUID, uuid4
+
+from exceptions import EntityNotFoundError
+
+from backend.models.domain import (
+    FAIL_TASK_CUTOFF,
+    MASTERY_THRESHOLD,
+    STRUGGLING_THRESHOLD,
+    Question,
+    Task,
+    CURRENT_BKT_MODEL,
+    BKTParams,
+    QuestionAttempt,
+)
 
 
 def gen_id():
@@ -35,8 +45,26 @@ def handle_connection():
         con.close()
 
 
-def fetch_bkt_params():
-    pass
+# Fetches
+
+
+def fetch_bkt_params(concept_id):
+    params = (concept_id, CURRENT_BKT_MODEL)
+    with handle_connection() as con:
+        cur = con.cursor()
+        bkt_params = cur.execute(
+            'SELECT p_initial, p_transit, p_slip, p_guess FROM bkt_params WHERE concept_id = ? AND model_version = ?',
+            params,
+        ).fetchone()
+        if bkt_params:
+            return BKTParams(
+                p_initial=bkt_params['p_initial'],
+                p_transit=bkt_params['p_transit'],
+                p_slip=bkt_params['p_slip'],
+                p_guess=bkt_params['p_guess'],
+            )
+        else:
+            raise EntityNotFoundError(concept_id, 'BKT (via concept id)')
 
 
 def fetch_mastery(learner_id, concept_id):
@@ -50,7 +78,7 @@ def fetch_mastery(learner_id, concept_id):
         mastery = cur.fetchone()
 
         if not mastery:
-            params = (concept_id, 'Version 1')
+            params = (concept_id, CURRENT_BKT_MODEL)
             cur.execute(
                 'SELECT p_initial FROM bkt_params WHERE concept_id = ? AND model_version = ? ',
                 params,
@@ -108,6 +136,115 @@ def fetch_question(question_id):
         return res
 
 
+def fetch_dag(concept_id) -> dict[UUID, list[UUID]]:
+    params = (concept_id,)
+    dag = {}
+    with handle_connection() as con:
+        cur = con.cursor()
+        course_id = cur.execute(
+            'SELECT course_id FROM concept WHERE concept_id = ?', params
+        ).fetchone()[0]
+
+        concepts_and_prereqs = cur.execute(
+            'SELECT concept.concept_id, prereq_concept_id FROM concept LEFT JOIN concept_hierarchy \
+                ON concept.concept_id = concept_hierarchy.concept_id WHERE concept.course_id = ?',
+            (course_id,),
+        ).fetchall()  # [(concept, prerq), ...]
+
+        for concept, prereq in concepts_and_prereqs:
+            concept = UUID(concept)
+            if concept not in dag:
+                dag[concept] = []
+
+            prereq = UUID(prereq) if prereq else None
+            if prereq:
+                dag[concept].append(prereq)
+        return dag
+
+
+def fetch_strength(c, prereq):
+    params = (c, prereq)
+    with handle_connection() as con:
+        cur = con.cursor()
+        strength = cur.execute(
+            'SELECT strength FROM concept_hierarchy WHERE concept_id = ? AND prereq_concept_id = ?',
+            params,
+        ).fetchone()[0]
+        return strength
+
+
+def fetch_all_tasks(concept_id, type=None):
+    params = (concept_id, type) if type else (concept_id,)
+    with handle_connection() as con:
+        cur = con.cursor()
+        if type:
+            tasks = cur.execute(
+                'SELECT * FROM task INNER JOIN task_concepts ON task.task_id = task_concepts.task_id\
+                    WHERE task_concepts.concept_id = ? AND task.type = ?',
+                params,
+            ).fetchall()
+        else:
+            tasks = cur.execute(
+                'SELECT * FROM task INNER JOIN task_concepts ON task.task_id = task_concepts.task_id\
+                    WHERE task_concepts.concept_id = ?',
+                params,
+            ).fetchall()
+        return tasks
+
+
+def fetch_task(concept_id, type):
+    tasks = fetch_all_tasks(concept_id, type)
+
+    selected_task = tasks[random.randint(0, len(tasks))]
+
+    res = Task(
+        task_id=UUID(selected_task['task_id']),
+        type=selected_task['type'],
+        name=selected_task['name'],
+        description=selected_task['description'],
+        concept_id=(selected_task['concept_id'],),
+    )
+    return res
+
+
+def fetch_task_attempts(learner_id, task_id):
+    params = (learner_id, task_id)
+    with handle_connection() as con:
+        cur = con.cursor()
+        t_attempts = cur.execute(
+            'SELECT * FROM task_attempts WHERE learner_id = ? AND task_id = ?', params
+        ).fetchall()
+        return t_attempts
+
+
+def fetch_question_attempts(t_attempt_id):
+    params = (t_attempt_id,)
+    with handle_connection() as con:
+        cur = con.cursor()
+        res = cur.execute(
+            'SELECT * FROM question_attempts WHERE t_attempt_id = ? ORDER BY completed_at ASC',
+            params,
+        ).fetchall()
+
+        question_attempts = [
+            QuestionAttempt(
+                q_attempt_id=UUID(r['q_attempt_id']),
+                t_attempt_id=UUID(r['t_attempt_id']),
+                question_id=UUID(r['question_id']),
+                started_at=r['started_at'],
+                completed_at=r['completed_at'],
+                is_correct=r['is_correct'] == 1,
+                flagged=r['flagged'] == 1,
+            )
+            for r in res
+        ]
+
+        return question_attempts
+
+
+# Logs (inserts)
+
+
 def log_mastery(learner_id, concept_id, q_attempt_id, probability):
     mastery_id = gen_id()
     recorded_at = datetime.now()
@@ -122,7 +259,7 @@ def log_mastery(learner_id, concept_id, q_attempt_id, probability):
     with handle_connection() as con:
         cur = con.cursor()
         cur.execute(
-            'INSERT INTO mastery (mastery_id, learner_id, concept_id, q_attempt_id, probability, recorded_at) VALUES (? ? ? ? ? ?)',
+            'INSERT INTO mastery (mastery_id, learner_id, concept_id, q_attempt_id, probability, recorded_at) VALUES (?, ?, ?, ?, ?, ?)',
             params,
         )
         return mastery_id
@@ -135,7 +272,134 @@ def log_task_attempt(learner_id, task_id):
     with handle_connection() as con:
         cur = con.cursor()
         cur.execute(
-            'INSERT INTO task_attempts (t_attempt_id, learner_id, task_id, started_at) VALUES (? ? ? ?)',
+            'INSERT INTO task_attempts (t_attempt_id, learner_id, task_id, started_at) VALUES (?, ?, ?, ?)',
             params,
         )
         return t_attempt_id
+
+
+def log_question_attempt(t_attempt_id, question_id, started_at, is_correct):
+    completed_at = datetime.now()
+    q_attempt_id = gen_id()
+    params = (
+        q_attempt_id,
+        t_attempt_id,
+        question_id,
+        started_at,
+        completed_at,
+        is_correct,
+    )
+    with handle_connection() as con:
+        cur = con.cursor()
+        cur.execute(
+            'INSERT INTO question_attempts (q_attempt_id, t_attempt_id, question_id, started_at, completed_at, is_correct)\
+                VALUES (?, ?, ?, ?, ?, ?)',
+            params,
+        )
+        return q_attempt_id
+
+
+# Updates
+
+
+def update_task_attempt(t_attempt_id, completed_at, score):
+    params = (completed_at, score, t_attempt_id)
+    with handle_connection() as con:
+        cur = con.cursor()
+        cur.execute(
+            'UPDATE task_attempts SET completed_at = ?, score = ?\
+            WHERE t_attempt_id = ?',
+            params,
+        )
+
+
+# Predicates
+
+
+def is_studied_concept(learner_id, concept_id):
+    with handle_connection() as con:
+        cur = con.cursor()
+        potential_tasks = cur.execute(
+            'SELECT task_id, type from task INNER JOIN task_concepts ON task.task_id = task_concepts.task_id\
+                WHERE concept_id = ? AND type = "lesson"',
+            (concept_id,),
+        ).fetchall()
+        for task in potential_tasks:
+            task_id = task['task_id']
+            task_attempts = fetch_task_attempts(learner_id, task_id)
+            if task_attempts:
+                return True
+        return False
+
+
+def is_never_mastered_concept(learner_id, concept_id):
+    params = (learner_id, concept_id)
+    with handle_connection() as con:
+        cur = con.cursor()
+        mastery_log = cur.execute(
+            'SELECT * FROM mastery WHERE learner_id = ? AND concept_id = ? ORDER BY recorded_at',
+            params,
+        )
+        for mastery in mastery_log:
+            if mastery['probability'] >= MASTERY_THRESHOLD:
+                return False
+        return True
+
+
+def is_struggling(learner_id, concept_id):
+    """get latest three task attempts for a concept
+
+    task_attempts: score and competion time
+    task_concepts; which tasks belong to the given concept
+    task_questions: how many questoins in each task
+
+
+    """
+    params = (learner_id, concept_id, STRUGGLING_THRESHOLD)
+
+    with handle_connection() as con:
+        cur = con.cursor()
+        res = cur.execute(
+            'SELECT t_attempt_id, score, COUNT(t_attempt_id) AS total_questions FROM task_concepts \
+                INNER JOIN task_attempts ON task_concepts.task_id = task_attempts.task_id \
+                INNER JOIN task_questions ON task_concepts.task_id = task_questions.task_id \
+                    WHERE learner_id = ? AND concept_id = ? AND completed_at IS NOT NULL \
+                    GROUP BY t_attempt_id \
+                    ORDER BY completed_at \
+                    DESC LIMIT ?',
+            params,
+        ).fetchall()  # latest three question attempts
+
+        if len(res) < STRUGGLING_THRESHOLD:
+            return False
+
+        for attempt in res:
+            score = attempt['score']
+            question_count = attempt['total_questions']
+            failed = score / question_count <= FAIL_TASK_CUTOFF
+            if not failed:
+                return False
+
+        return True
+
+
+def is_task_finished(t_attempt_id):
+    params = (t_attempt_id,)
+    with handle_connection() as con:
+        cur = con.cursor()
+        total_questions = cur.execute(
+            'SELECT COUNT(task_attempts.task_id) as total_questions FROM task_attempts\
+                INNER JOIN task_questions ON task_attempts.task_id = task_questions.task_id\
+                    WHERE task_attempts.t_attempt_id = ?',
+            params,
+        ).fetchone()[0]
+
+        if total_questions == 0:
+            return False
+
+        total_question_attempts = cur.execute(
+            'SELECT count(q_attempt_id) FROM question_attempts WHERE t_attempt_id = ?',
+            params,
+        ).fetchall()[0]
+
+        return total_question_attempts[0] == total_questions
