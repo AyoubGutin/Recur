@@ -19,8 +19,6 @@ the reccomendations will be dynamic, derived from current state
 dag classification -> selector for unlocking potetnial -> task selection based on history
 """
 
-from backend.models.domain import STRUGGLING_THRESHOLD
-
 
 def unlocking_potential(
     dag_classified,
@@ -106,7 +104,7 @@ def task_selection(
 
     # if learner is struggling on a concept, then focus on just that
     for concept in sorted_concepts:
-        if is_studied(concept) and is_struggling(concept) >= STRUGGLING_THRESHOLD:
+        if is_studied(concept) and is_struggling(concept):
             queued_tasks = [
                 fetch_task(prereq, 'review') for prereq in fetch_prerequisites(concept)
             ]

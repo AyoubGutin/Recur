@@ -101,7 +101,7 @@ class Orchestrator:
             lambda c: self.repository.is_studied_concept(learner_id, c),
             lambda c: self.repository.is_never_mastered_concept(learner_id, c),
             lambda c: self.repository.is_struggling(learner_id, c),
-            self.repository.fetch_prerequisites,
+            dag.get,
         )
 
         return queued_tasks

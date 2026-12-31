@@ -16,22 +16,28 @@ from contextlib import contextmanager
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from exceptions import EntityNotFoundError
-
+from backend.exceptions import EntityNotFoundError
 from backend.models.domain import (
+    CURRENT_BKT_MODEL,
     FAIL_TASK_CUTOFF,
     MASTERY_THRESHOLD,
     STRUGGLING_THRESHOLD,
-    Question,
-    Task,
-    CURRENT_BKT_MODEL,
     BKTParams,
+    Question,
     QuestionAttempt,
+    Task,
 )
 
 
 def gen_id():
     return uuid4()
+
+
+def adapt_uuid(id: UUID):
+    return str(id)
+
+
+sqlite3.register_adapter(UUID, adapt_uuid)
 
 
 @contextmanager
@@ -195,7 +201,7 @@ def fetch_all_tasks(concept_id, type=None):
 def fetch_task(concept_id, type):
     tasks = fetch_all_tasks(concept_id, type)
 
-    selected_task = tasks[random.randint(0, len(tasks))]
+    selected_task = tasks[random.randint(0, len(tasks) - 1)]
 
     res = Task(
         task_id=UUID(selected_task['task_id']),
@@ -320,8 +326,8 @@ def is_studied_concept(learner_id, concept_id):
     with handle_connection() as con:
         cur = con.cursor()
         potential_tasks = cur.execute(
-            'SELECT task_id, type from task INNER JOIN task_concepts ON task.task_id = task_concepts.task_id\
-                WHERE concept_id = ? AND type = "lesson"',
+            'SELECT task.task_id, type from task INNER JOIN task_concepts ON task.task_id = task_concepts.task_id\
+                WHERE task_concepts.concept_id = ? AND task.type = "lesson"',
             (concept_id,),
         ).fetchall()
         for task in potential_tasks:
