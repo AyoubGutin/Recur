@@ -263,12 +263,15 @@ class TestFetchById:
 
         assert repository.fetch_task(IDS[301]).concept_id == (IDS[201], IDS[202])
 
-    def test_fetch_course(self, temp_connection):
-        course = repository.fetch_course(IDS[101])
+    @pytest.mark.parametrize('course_id', [None, IDS[101]])
+    def test_fetch_courses(self, temp_connection, course_id):
+        """Returns a list, whether fetching every course or just one"""
+        courses = repository.fetch_courses(course_id)
 
-        assert isinstance(course, Course)
-        assert course.course_id == IDS[101]
-        assert course.name == 'Programming Foundations'
+        assert len(courses) == 1
+        assert isinstance(courses[0], Course)
+        assert courses[0].course_id == IDS[101]
+        assert courses[0].name == 'Programming Foundations'
 
     def test_fetch_concept(self, temp_connection):
         assert repository.fetch_concept(IDS[201]) == Concept(
@@ -298,12 +301,12 @@ class TestFetchById:
             repository.fetch_question_attempt(q_attempt_id)
         ]
 
-    def test_fetch_task_content(self, temp_connection):
-        questions = repository.fetch_task_content(IDS[301])
+    def test_fetch_task_questions(self, temp_connection):
+        questions = repository.fetch_task_questions(IDS[301])
 
         assert [q.question_id for q in questions] == [IDS[501], IDS[502]]
 
-    def test_fetch_task_content_follows_order_idx(self, temp_connection):
+    def test_fetch_task_questions_follows_order_idx(self, temp_connection):
         """Move the first question to the end, so insertion and id order are both wrong"""
         with repository.handle_connection() as con:
             con.execute(
@@ -311,7 +314,7 @@ class TestFetchById:
                 (IDS[301], IDS[501]),
             )
 
-        questions = repository.fetch_task_content(IDS[301])
+        questions = repository.fetch_task_questions(IDS[301])
 
         assert [q.question_id for q in questions] == [IDS[502], IDS[501]]
 
@@ -319,7 +322,7 @@ class TestFetchById:
         'fetch',
         [
             repository.fetch_task,
-            repository.fetch_course,
+            repository.fetch_courses,
             repository.fetch_concept,
             repository.fetch_question,
             repository.fetch_task_attempt,

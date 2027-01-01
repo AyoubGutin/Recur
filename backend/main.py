@@ -60,12 +60,12 @@ def queued_tasks(course_id, learner_id):
 
 @app.get('/courses')
 def list_courses():
-    return repository.fetch_courses()
+    return orchestrator.list_courses()
 
 
 @app.post('/enrollments', status_code=201)
 def enrol(body):
-    repository.log_enrollment(body.learner_id, body.course_id)
+    orchestrator.enrol(body.learner_id, body.course_id)
     return body
 
 

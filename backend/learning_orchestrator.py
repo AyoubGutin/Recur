@@ -20,6 +20,12 @@ class Orchestrator:
     def __init__(self, repository):
         self.repository = repository
 
+    def list_courses(self):
+        return self.repository.fetch_courses()
+
+    def enrol(self, learner_id, course_id):
+        self.repository.log_enrollment(learner_id, course_id)
+
     def start_task(self, learner_id, task_id):
         t_attempt_id = self.repository.log_task_attempt(learner_id, task_id)
         return t_attempt_id
