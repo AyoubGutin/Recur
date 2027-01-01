@@ -121,6 +121,6 @@ class Orchestrator:
         )
         return score, completed_at
 
-    def retrieve_task_content(self, task_id):
-        questions = self.repository.fetch_task_content(task_id)
+    def retrieve_task_questions(self, task_id):
+        questions = self.repository.fetch_task_questions(task_id)
         return questions

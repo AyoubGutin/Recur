@@ -137,20 +137,27 @@ def _to_question_attempt(row) -> QuestionAttempt:
     )
 
 
-# Fetches by direct id
+# Fetches by direct id or all records
 
 
-def fetch_course(course_id) -> Course:
+def fetch_courses(course_id=None) -> list[Course]:
     params = (course_id,)
+    fetched_courses = []
     with handle_connection() as con:
         cur = con.cursor()
-        course = cur.execute(
-            'SELECT * FROM course WHERE course_id = ?', params
-        ).fetchone()
-        if not course:
+        if course_id:
+            course_res = cur.execute(
+                'SELECT * FROM course WHERE course_id = ?', params
+            ).fetchall()
+        else:
+            course_res = cur.execute('SELECT * FROM course').fetchall()
+        if not course_res:
             raise EntityNotFoundError(course_id, 'Course')
 
-        return _to_course(course)
+        for course in course_res:
+            fetched_courses.append(_to_course(course))
+
+        return fetched_courses
 
 
 def fetch_concept(concept_id) -> Concept:
@@ -356,7 +363,7 @@ def fetch_random_task(concept_id, type):
     return _to_task(selected_task, [selected_task['concept_id']])
 
 
-def fetch_task_content(task_id):
+def fetch_task_questions(task_id):
     params = (task_id,)
     fetched_questions = []
     with handle_connection() as con:
@@ -471,6 +478,19 @@ def log_question_attempt(t_attempt_id, question_id, started_at, is_correct):
             params,
         )
         return q_attempt_id
+
+
+def log_enrollment(learner_id, course_id):
+    enrolled_at = now_utc()
+    diagnostic_completed = 0
+    params = (learner_id, course_id, enrolled_at, diagnostic_completed)
+    with handle_connection() as con:
+        cur = con.cursor()
+        cur.execute(
+            'INSERT INTO enrollment (learner_id, course_id, enrolled_at, diagnostic_completed) \
+            VALUES (?, ?, ?, ?)',
+            params,
+        )
 
 
 # Updates
