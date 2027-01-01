@@ -69,6 +69,16 @@ class Task:
 
 
 @dataclass(frozen=True)
+class TaskAttempt:
+    t_attempt_id: UUID
+    learner_id: UUID
+    task_id: UUID
+    started_at: str  # ISO 8601
+    completed_at: str | None  # None until the task is finished
+    score: int | None
+
+
+@dataclass(frozen=True)
 class QuestionAttempt:
     q_attempt_id: UUID
     t_attempt_id: UUID

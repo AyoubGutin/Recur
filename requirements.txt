@@ -1,0 +1,11 @@
+annotated-types==0.8.0
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pytest==9.2.0
+-e git+https://github.com/AyoubGutin/Recur.git@f2af09f9f2f2fbcd404f68c37d130612272120ab#egg=recur
+typing-inspection==0.4.5
+typing_extensions==4.16.0

@@ -14,7 +14,14 @@ from seed_ids import IDS
 
 from backend import repository
 from backend.exceptions import EntityNotFoundError
-from backend.models.domain import BKTParams, Question, Task
+from backend.models.domain import (
+    BKTParams,
+    Concept,
+    Course,
+    Question,
+    Task,
+    TaskAttempt,
+)
 
 STARTED_AT = '2026-12-06T10:00:00.000000+00:00'
 COMPLETED_AT = '2026-12-06T10:05:00.000000+00:00'
@@ -213,11 +220,11 @@ class TestTask:
 
         assert {UUID(task['task_id']) for task in tasks} == expected
 
-    def test_fetch_task(self, temp_connection):
+    def test_fetch_random_task(self, temp_connection):
         task_id = IDS[301]
         concept_id = IDS[201]
         type = 'lesson'
-        assert repository.fetch_task(concept_id, type) == Task(
+        assert repository.fetch_random_task(concept_id, type) == Task(
             task_id=task_id,
             type=type,
             name='Changing Values',
@@ -232,9 +239,96 @@ class TestTask:
             (UUID(int=432), 'lesson'),
         ],
     )
-    def test_fetch_task_invalid(self, temp_connection, concept_id, type):
+    def test_fetch_random_task_invalid(self, temp_connection, concept_id, type):
         with pytest.raises(EntityNotFoundError):
-            repository.fetch_task(concept_id, type)
+            repository.fetch_random_task(concept_id, type)
+
+
+class TestFetchById:
+    def test_fetch_task(self, temp_connection):
+        assert repository.fetch_task(IDS[301]) == Task(
+            task_id=IDS[301],
+            type='lesson',
+            name='Changing Values',
+            description='Understand how operations change a stored value.',
+            concept_id=(IDS[201],),
+        )
+
+    def test_fetch_task_multiple_concepts(self, temp_connection):
+        with repository.handle_connection() as con:
+            con.execute(
+                'INSERT INTO task_concepts (task_id, concept_id) VALUES (?, ?)',
+                (IDS[301], IDS[202]),
+            )
+
+        assert repository.fetch_task(IDS[301]).concept_id == (IDS[201], IDS[202])
+
+    def test_fetch_course(self, temp_connection):
+        course = repository.fetch_course(IDS[101])
+
+        assert isinstance(course, Course)
+        assert course.course_id == IDS[101]
+        assert course.name == 'Programming Foundations'
+
+    def test_fetch_concept(self, temp_connection):
+        assert repository.fetch_concept(IDS[201]) == Concept(
+            concept_id=IDS[201],
+            course_id=IDS[101],
+            name='Tracing value updates',
+            description='Determine a stored value after successive changes.',
+        )
+
+    def test_fetch_attempts(self, temp_connection):
+        t_attempt_id = repository.log_task_attempt(IDS[1], IDS[301])
+        q_attempt_id = repository.log_question_attempt(
+            t_attempt_id, IDS[501], STARTED_AT, True
+        )
+
+        t_attempt = repository.fetch_task_attempt(t_attempt_id)
+        assert t_attempt == TaskAttempt(
+            t_attempt_id=t_attempt_id,
+            learner_id=IDS[1],
+            task_id=IDS[301],
+            started_at=t_attempt.started_at,
+            completed_at=None,
+            score=None,
+        )
+        assert t_attempt.started_at
+        assert repository.fetch_question_attempts(t_attempt_id) == [
+            repository.fetch_question_attempt(q_attempt_id)
+        ]
+
+    def test_fetch_task_content(self, temp_connection):
+        questions = repository.fetch_task_content(IDS[301])
+
+        assert [q.question_id for q in questions] == [IDS[501], IDS[502]]
+
+    def test_fetch_task_content_follows_order_idx(self, temp_connection):
+        """Move the first question to the end, so insertion and id order are both wrong"""
+        with repository.handle_connection() as con:
+            con.execute(
+                'UPDATE task_questions SET order_idx = 99 WHERE task_id = ? AND question_id = ?',
+                (IDS[301], IDS[501]),
+            )
+
+        questions = repository.fetch_task_content(IDS[301])
+
+        assert [q.question_id for q in questions] == [IDS[502], IDS[501]]
+
+    @pytest.mark.parametrize(
+        'fetch',
+        [
+            repository.fetch_task,
+            repository.fetch_course,
+            repository.fetch_concept,
+            repository.fetch_question,
+            repository.fetch_task_attempt,
+            repository.fetch_question_attempt,
+        ],
+    )
+    def test_fetch_by_unknown_id(self, temp_connection, fetch):
+        with pytest.raises(EntityNotFoundError):
+            fetch(UUID(int=432))
 
 
 class TestTaskAttempts:
@@ -244,10 +338,10 @@ class TestTaskAttempts:
         attempts = repository.fetch_task_attempts(IDS[1], IDS[301])
 
         assert len(attempts) == 1
-        assert UUID(attempts[0]['t_attempt_id']) == t_attempt_id
-        assert attempts[0]['started_at']
-        assert attempts[0]['completed_at'] is None
-        assert attempts[0]['score'] is None
+        assert attempts[0].t_attempt_id == t_attempt_id
+        assert attempts[0].started_at
+        assert attempts[0].completed_at is None
+        assert attempts[0].score is None
 
     @pytest.mark.parametrize(
         'learner_id, task_id',
@@ -308,7 +402,7 @@ class TestTaskCompletion:
         repository.update_task_attempt(t_attempt_id, COMPLETED_AT, 2)
 
         attempts = {
-            UUID(a['t_attempt_id']): (a['completed_at'], a['score'])
+            a.t_attempt_id: (a.completed_at, a.score)
             for a in repository.fetch_task_attempts(learner_id, task_id)
         }
 

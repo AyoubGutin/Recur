@@ -56,7 +56,7 @@ def unlocking_potential(
 def task_selection(
     dag_classified,
     fetch_mastery,
-    fetch_task,
+    fetch_random_task,
     is_studied,
     is_never_mastered,
     is_struggling,
@@ -80,8 +80,8 @@ def task_selection(
         The DAG classified based on a user's mastery
     fetch_mastery : callable
         Function to fetch the latest mastery score of a concept
-    fetch_task : callable
-        Function to fetch the task associated with the concept and task type
+    fetch_random_task : callable
+        Function to fetch a random task associated with the concept and task type
     is_studied : callable
         Function to check if a user has studied a concept before
     is_never_mastered : callable
@@ -106,10 +106,11 @@ def task_selection(
     for concept in sorted_concepts:
         if is_studied(concept) and is_struggling(concept):
             queued_tasks = [
-                fetch_task(prereq, 'review') for prereq in fetch_prerequisites(concept)
+                fetch_random_task(prereq, 'review')
+                for prereq in fetch_prerequisites(concept)
             ]
             if len(queued_tasks) == 0:
-                queued_tasks = [fetch_task(concept, 'lesson')]
+                queued_tasks = [fetch_random_task(concept, 'lesson')]
             return queued_tasks
 
     # otherwise, get top 3 reccomendations
@@ -117,10 +118,10 @@ def task_selection(
 
     for concept in sorted_concepts:
         if not is_studied(concept) and is_never_mastered(concept):
-            queued_tasks.append(fetch_task(concept, 'lesson'))
+            queued_tasks.append(fetch_random_task(concept, 'lesson'))
         elif is_studied(concept) and is_never_mastered(concept):
-            queued_tasks.append(fetch_task(concept, 'review'))
+            queued_tasks.append(fetch_random_task(concept, 'review'))
         else:
-            queued_tasks.append(fetch_task(concept, 'quick_review'))
+            queued_tasks.append(fetch_random_task(concept, 'quick_review'))
 
     return queued_tasks

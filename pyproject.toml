@@ -5,6 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "recur"
 version = "0.1.0"
+dependencies = [
+    "fastapi[standard]>=0.170.9",
+]
 
 [tool.setuptools.packages.find]
 include = ["backend*"]
@@ -13,3 +16,16 @@ include = ["backend*"]
 pythonpath = ["."]
 [tool.ruff.format]
 quote-style = "single"
+
+[tool.uv.workspace]
+members = [
+    "recur",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.fastapi]
+entrypoint='backend.main:app'

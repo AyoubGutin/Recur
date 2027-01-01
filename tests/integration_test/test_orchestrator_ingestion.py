@@ -48,8 +48,8 @@ class TestAnswering:
         # check whether if a task has been finished for each result
         assert [finished for _, finished in results] == [False, True]
         # check the score and completed_at has been updated for the task attempt
-        assert attempt['score'] == 2
-        assert attempt['completed_at'] == last_question.completed_at
+        assert attempt.score == 2
+        assert attempt.completed_at == last_question.completed_at
         # check the mastery has been updated correctly
         assert repository.fetch_mastery(learner_id, IDS[201]) == pytest.approx(0.873684)
 

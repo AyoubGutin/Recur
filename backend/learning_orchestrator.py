@@ -98,7 +98,7 @@ class Orchestrator:
         queued_tasks = task_selection(
             dag_classified,
             fetch_mastery,
-            self.repository.fetch_task,
+            self.repository.fetch_random_task,
             lambda c: self.repository.is_studied_concept(learner_id, c),
             lambda c: self.repository.is_never_mastered_concept(learner_id, c),
             lambda c: self.repository.is_struggling(learner_id, c),
@@ -119,3 +119,8 @@ class Orchestrator:
         self.repository.update_task_attempt(
             t_attempt_id, completed_at=completed_at, score=score
         )
+        return score, completed_at
+
+    def retrieve_task_content(self, task_id):
+        questions = self.repository.fetch_task_content(task_id)
+        return questions
