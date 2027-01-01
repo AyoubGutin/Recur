@@ -13,7 +13,6 @@ notes:
 import random
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime
 from uuid import UUID, uuid4
 
 from backend.exceptions import EntityNotFoundError
@@ -27,6 +26,7 @@ from backend.models.domain import (
     QuestionAttempt,
     Task,
 )
+from backend.utils import now_utc
 
 DB = 'recur.db'
 
@@ -47,6 +47,7 @@ def handle_connection():
     con = sqlite3.connect(DB)  # connect to db
     try:
         con.row_factory = sqlite3.Row
+        con.execute('PRAGMA foreign_keys = ON')
         yield con
         con.commit()
     finally:
@@ -144,20 +145,31 @@ def fetch_question(question_id):
         return res
 
 
-def fetch_dag(concept_id) -> dict[UUID, list[UUID]]:
+def fetch_course_id(concept_id) -> UUID:
     params = (concept_id,)
+    with handle_connection() as con:
+        cur = con.cursor()
+        course = cur.execute(
+            'SELECT course_id FROM concept WHERE concept_id = ?', params
+        ).fetchone()
+        if not course:
+            raise EntityNotFoundError(concept_id, 'Concept')
+
+        return UUID(course['course_id'])
+
+
+def fetch_dag(course_id) -> dict[UUID, list[UUID]]:
+    params = (course_id,)
     dag = {}
     with handle_connection() as con:
         cur = con.cursor()
-        course_id = cur.execute(
-            'SELECT course_id FROM concept WHERE concept_id = ?', params
-        ).fetchone()[0]
-
         concepts_and_prereqs = cur.execute(
             'SELECT concept.concept_id, prereq_concept_id FROM concept LEFT JOIN concept_hierarchy \
                 ON concept.concept_id = concept_hierarchy.concept_id WHERE concept.course_id = ?',
-            (course_id,),
+            params,
         ).fetchall()  # [(concept, prerq), ...]
+        if not concepts_and_prereqs:
+            raise EntityNotFoundError(course_id, 'Course (with concepts)')
 
         for concept, prereq in concepts_and_prereqs:
             concept = UUID(concept)
@@ -177,8 +189,11 @@ def fetch_strength(c, prereq):
         strength = cur.execute(
             'SELECT strength FROM concept_hierarchy WHERE concept_id = ? AND prereq_concept_id = ?',
             params,
-        ).fetchone()[0]
-        return strength
+        ).fetchone()
+        if not strength:
+            raise EntityNotFoundError(params, 'Concept hierarchy')
+
+        return strength[0]
 
 
 def fetch_all_tasks(concept_id, type=None):
@@ -202,15 +217,17 @@ def fetch_all_tasks(concept_id, type=None):
 
 def fetch_task(concept_id, type):
     tasks = fetch_all_tasks(concept_id, type)
+    if not tasks:
+        raise EntityNotFoundError((concept_id, type), 'Task')
 
-    selected_task = tasks[random.randint(0, len(tasks) - 1)]
+    selected_task = random.choice(tasks)
 
     res = Task(
         task_id=UUID(selected_task['task_id']),
         type=selected_task['type'],
         name=selected_task['name'],
         description=selected_task['description'],
-        concept_id=(selected_task['concept_id'],),
+        concept_id=(UUID(selected_task['concept_id']),),
     )
     return res
 
@@ -250,12 +267,33 @@ def fetch_question_attempts(t_attempt_id):
         return question_attempts
 
 
+def fetch_remediated_at(learner_id, concept_id) -> str:
+    """when every prereq has been reviewed or if any prereq hasnt been"""
+    params = (learner_id, concept_id)
+    with handle_connection() as con:
+        cur = con.cursor()
+        reviews = cur.execute(
+            "SELECT MAX(task_attempts.completed_at) AS reviewed_at FROM concept_hierarchy \
+                LEFT JOIN task_concepts ON task_concepts.concept_id = concept_hierarchy.prereq_concept_id \
+                LEFT JOIN task ON task.task_id = task_concepts.task_id AND task.type = 'review' \
+                LEFT JOIN task_attempts ON task_attempts.task_id = task.task_id AND task_attempts.learner_id = ? \
+                    WHERE concept_hierarchy.concept_id = ? \
+                    GROUP BY concept_hierarchy.prereq_concept_id",
+            params,
+        ).fetchall()
+
+        reviewed_at = [review['reviewed_at'] for review in reviews]
+        if not reviewed_at or None in reviewed_at:
+            return ''
+        return min(reviewed_at)
+
+
 # Logs (inserts)
 
 
 def log_mastery(learner_id, concept_id, q_attempt_id, probability):
     mastery_id = gen_id()
-    recorded_at = datetime.now()
+    recorded_at = now_utc()
     params = (
         mastery_id,
         learner_id,
@@ -274,7 +312,7 @@ def log_mastery(learner_id, concept_id, q_attempt_id, probability):
 
 
 def log_task_attempt(learner_id, task_id):
-    started_at = datetime.now()
+    started_at = now_utc()
     t_attempt_id = gen_id()
     params = (t_attempt_id, learner_id, task_id, started_at)
     with handle_connection() as con:
@@ -287,7 +325,7 @@ def log_task_attempt(learner_id, task_id):
 
 
 def log_question_attempt(t_attempt_id, question_id, started_at, is_correct):
-    completed_at = datetime.now()
+    completed_at = now_utc()
     q_attempt_id = gen_id()
     params = (
         q_attempt_id,
@@ -319,6 +357,8 @@ def update_task_attempt(t_attempt_id, completed_at, score):
             WHERE t_attempt_id = ?',
             params,
         )
+        if cur.rowcount == 0:
+            raise EntityNotFoundError(t_attempt_id, 'Task Attempt')
 
 
 # Predicates
@@ -363,7 +403,8 @@ def is_struggling(learner_id, concept_id):
 
 
     """
-    params = (learner_id, concept_id, STRUGGLING_THRESHOLD)
+    remediated_at = fetch_remediated_at(learner_id, concept_id)
+    params = (learner_id, concept_id, remediated_at, STRUGGLING_THRESHOLD)
 
     with handle_connection() as con:
         cur = con.cursor()
@@ -371,7 +412,7 @@ def is_struggling(learner_id, concept_id):
             'SELECT t_attempt_id, score, COUNT(t_attempt_id) AS total_questions FROM task_concepts \
                 INNER JOIN task_attempts ON task_concepts.task_id = task_attempts.task_id \
                 INNER JOIN task_questions ON task_concepts.task_id = task_questions.task_id \
-                    WHERE learner_id = ? AND concept_id = ? AND completed_at IS NOT NULL \
+                    WHERE learner_id = ? AND concept_id = ? AND completed_at > ? \
                     GROUP BY t_attempt_id \
                     ORDER BY completed_at \
                     DESC LIMIT ?',

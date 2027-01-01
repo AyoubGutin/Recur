@@ -61,7 +61,8 @@ class Orchestrator:
         p_posterior = bkt_update(p_prior, bkt_params, is_correct)
         updated_prior = {concept_id: p_posterior}
 
-        dag = self.repository.fetch_dag(concept_id)  # whole dag for course via concept
+        course_id = self.repository.fetch_course_id(concept_id)
+        dag = self.repository.fetch_dag(course_id)
         t_s = topological_sort(
             dag,
             dag.get,
@@ -82,12 +83,12 @@ class Orchestrator:
 
         return masteries
 
-    def queue_tasks(self, concept_id, learner_id):
+    def queue_tasks(self, course_id, learner_id):
         """
         based on a classified dag
         """
 
-        dag = self.repository.fetch_dag(concept_id)
+        dag = self.repository.fetch_dag(course_id)
 
         def fetch_mastery(c):
             return self.repository.fetch_mastery(learner_id, c)
